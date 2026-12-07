@@ -100,7 +100,9 @@
     var text = String(message || "Olá! Gostaria de mais informações.").slice(0, 1000);
 
     if (WHATSAPP_NUMBER && !isDemoPage) {
-      window.open(buildLink(WHATSAPP_NUMBER, text), "_blank", "noopener,noreferrer");
+      // Navegação direta em vez de window.open: navegadores internos (Instagram,
+      // Facebook) e bloqueadores de pop-up costumam barrar a nova janela.
+      window.location.href = buildLink(WHATSAPP_NUMBER, text);
       return;
     }
 
@@ -119,10 +121,26 @@
     if (e.target && e.target.id === "wa-dialog" && lastTrigger && lastTrigger.focus) lastTrigger.focus();
   }, true);
 
+  var isLive = Boolean(WHATSAPP_NUMBER && !isDemoPage);
+
+  // Com o número configurado, os links recebem o endereço real do WhatsApp.
+  // Assim o clique é um link comum, que funciona melhor que window.open nos
+  // navegadores internos do Instagram e do Facebook (de onde vem boa parte
+  // das visitas, pelo link na bio).
+  if (isLive) {
+    var links = document.querySelectorAll("a[data-whatsapp]");
+    for (var i = 0; i < links.length; i++) {
+      links[i].href = buildLink(WHATSAPP_NUMBER, String(links[i].getAttribute("data-whatsapp")).slice(0, 1000));
+      links[i].target = "_blank";
+      links[i].rel = "noopener noreferrer";
+    }
+  }
+
   // Qualquer elemento com data-whatsapp="mensagem" vira botão de contato.
   document.addEventListener("click", function (e) {
     var el = e.target.closest ? e.target.closest("[data-whatsapp]") : null;
     if (!el) return;
+    if (isLive && el.tagName === "A") return; // o próprio link abre o WhatsApp
     e.preventDefault();
     open(el.getAttribute("data-whatsapp"), el);
   });

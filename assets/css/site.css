@@ -59,31 +59,22 @@
 .hero__trust li { display: inline-flex; align-items: center; gap: .4rem; }
 .hero__trust li::before { content: "✓"; color: var(--success); font-weight: 700; }
 
-/* Mockup de celular feito em CSS (sem imagens = carregamento instantâneo) */
+/* Celular com uma captura real da demo de manicure (link para a demo) */
 .phone {
-  width: min(300px, 78vw); margin-inline: auto; aspect-ratio: 9 / 18.5;
-  border-radius: 40px; padding: 12px; background: var(--plum-deep);
+  position: relative; display: block; width: min(260px, 66vw); margin-inline: auto;
+  border-radius: 38px; padding: 10px; background: var(--plum-deep);
   box-shadow: var(--shadow-lg), inset 0 0 0 2px rgba(255,255,255,.08);
-  transform: rotate(-3deg);
+  transform: rotate(-3deg); transition: transform .25s ease; text-decoration: none;
 }
-.phone__screen {
-  height: 100%; border-radius: 30px; overflow: hidden; background: var(--cream);
-  display: flex; flex-direction: column;
+.phone:hover, .phone:focus-visible { transform: rotate(-1deg) translateY(-4px); }
+.phone__screen { border-radius: 29px; overflow: hidden; background: var(--cream); }
+.phone__screen img { display: block; width: 100%; height: auto; }
+.phone__label {
+  position: absolute; left: 50%; bottom: -1rem; transform: translateX(-50%) rotate(3deg);
+  white-space: nowrap; padding: .45rem .9rem; border-radius: 999px; background: var(--white);
+  color: var(--plum); font-size: .85rem; font-weight: 600; box-shadow: var(--shadow);
 }
-.phone__cover {
-  height: 38%; background:
-    radial-gradient(circle at 30% 30%, rgba(255,255,255,.45), transparent 40%),
-    linear-gradient(135deg, #d9a6a0, #8b4a6b 60%, var(--plum-deep));
-  display: flex; align-items: flex-end; padding: 1rem;
-}
-.phone__avatar { width: 56px; height: 56px; border-radius: 50%; background: var(--cream); border: 3px solid var(--white); margin-bottom: -2rem; display: grid; place-items: center; font-family: var(--font-serif); font-size: 1.4rem; color: var(--plum); }
-.phone__content { padding: 2.4rem 1rem 1rem; display: grid; gap: .55rem; }
-.phone__title { font-family: var(--font-serif); font-size: 1.1rem; font-weight: 600; color: var(--plum-deep); }
-.phone__line { height: 9px; border-radius: 5px; background: var(--line); }
-.phone__line--short { width: 60%; }
-.phone__chips { display: flex; gap: .35rem; margin: .3rem 0; }
-.phone__chips span { font-size: .62rem; padding: .25rem .55rem; border-radius: 999px; background: var(--rose-soft); color: var(--plum); }
-.phone__btn { margin-top: .4rem; border-radius: 999px; background: #1e7d4f; color: var(--white); font-size: .75rem; font-weight: 600; text-align: center; padding: .6rem; }
+@media (prefers-reduced-motion: reduce) { .phone { transition: none; } }
 
 @media (min-width: 900px) {
   .hero { padding: 5rem 0 6rem; }
@@ -116,6 +107,13 @@
   background: var(--rose-soft); color: var(--plum); margin-bottom: 1rem;
 }
 .card__icon svg { width: 24px; height: 24px; }
+
+/* No celular, os cards de benefícios ficam compactos (ícone ao lado do texto) */
+@media (max-width: 639px) {
+  .benefits .card { display: grid; grid-template-columns: 44px 1fr; gap: .2rem 1rem; padding: 1.15rem; }
+  .benefits .card__icon { width: 44px; height: 44px; margin: 0; grid-row: span 2; }
+  .benefits .card h3 { margin: 0; font-size: 1.08rem; }
+}
 .card p { color: var(--ink-soft); margin: 0; }
 
 /* ---------- Como funciona ---------- */

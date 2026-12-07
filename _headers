@@ -6,12 +6,15 @@
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
   Referrer-Policy: strict-origin-when-cross-origin
-  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
   Strict-Transport-Security: max-age=31536000; includeSubDomains
   Cross-Origin-Opener-Policy: same-origin
 
+# Os arquivos de /assets não têm versão no nome. Com cache de 7 dias, quem já
+# visitou o site veria o CSS antigo junto com o HTML novo depois de uma
+# atualização. 1 hora mantém o site rápido sem esse risco.
 /assets/*
-  Cache-Control: public, max-age=604800, stale-while-revalidate=86400
+  Cache-Control: public, max-age=3600, stale-while-revalidate=600
 
 /*.html
   Cache-Control: public, max-age=0, must-revalidate
