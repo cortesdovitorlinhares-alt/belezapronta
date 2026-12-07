@@ -25,7 +25,7 @@
     "plano": "https://www.asaas.com/000/c/ck46r6th6m97fdhq", // R$ 197
     "plano+.com.br": "https://www.asaas.com/000/c/gg6ghuv79b0f6msp", // R$ 347
     "plano+.com": "https://www.asaas.com/000/c/gg6ghuv79b0f6msp",    // R$ 347 (mesmo link)
-    "plano+ambos": "" // R$ 447 (.com.br + .com)
+    "plano+ambos": "https://www.asaas.com/000/c/dj1ea4dio1tui6qm" // R$ 447 (.com.br + .com)
   };
 
   var form = document.querySelector("form[data-checkout]");

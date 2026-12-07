@@ -239,7 +239,7 @@ const DEMOS = [
     await page.locator("[data-edit-order]").click();
     await page.locator("label[for=ext-ambos]").click();
     await page.locator("form[data-checkout] [type=submit]").click();
-    assert(await page.locator("[data-card]").isHidden(), "sem link para os dois domínios, o cartão não deveria aparecer");
+    assert((await page.locator("[data-card] a").getAttribute("href")).includes("dj1ea4dio1tui6qm"), "link dos dois domínios errado");
     await page.locator("[data-send-order]").click();
     const both = await page.locator("#wa-dialog [data-wa-preview]").textContent();
     assert(both.includes("anateste.com.br e anateste.com") && both.includes("R$ 447,00"), "pedido com os dois domínios errado:\n" + both);
