@@ -63,6 +63,17 @@ function startServer(env) {
   return new Promise((resolve) => server.listen(0, "127.0.0.1", () => resolve(server)));
 }
 
+// Preenche a lista de serviços (Adicionar/Remover) do envio de material
+async function preencherServicos(page, itens) {
+  for (let i = 0; i < itens.length; i++) {
+    if (i > 0) await page.locator("[data-servico-adicionar]").click();
+    const linha = page.locator("[data-servicos-lista] li").nth(i);
+    await linha.locator("[data-campo=nome]").fill(itens[i][0]);
+    await linha.locator("[data-campo=preco]").fill(itens[i][1] || "");
+    await linha.locator("[data-campo=duracao]").fill(itens[i][2] || "");
+  }
+}
+
 const results = [];
 async function test(name, fn) {
   try { await fn(); results.push([true, name]); console.log("  ✓ " + name); }
@@ -332,7 +343,7 @@ const DEMOS = [
     assert((await page.locator("[data-pedido-id]").textContent()) === pedido.id, "número do pedido ausente");
     await page.locator("#negocio").fill("Studio Piloto");
     await page.locator("#contato").fill("piloto@example.com");
-    await page.locator("#servicos").fill("Alongamento | R$ 120 | 2h");
+    await preencherServicos(page, [["Alongamento", "120", "2h"]]);
     await page.locator("#fotos").setInputFiles({ name: "foto.jpg", mimeType: "image/jpeg", buffer: Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 16, 74, 70, 73, 70, 0, 1]) });
     await page.locator("#autorizacao").check();
     await page.locator("#material-form button[type=submit]").click();
@@ -345,7 +356,14 @@ const DEMOS = [
     await page.locator("[data-trocar]").click();
     await page.locator("#material-form").waitFor();
     await page.waitForFunction(() => document.querySelector("#negocio").value === "Studio Piloto");
-    assert((await page.locator("#servicos").inputValue()) === "Alongamento | R$ 120 | 2h", "serviços não vieram preenchidos");
+    assert((await page.locator("[data-servicos-lista] [data-campo=nome]").first().inputValue()) === "Alongamento", "serviços não vieram preenchidos");
+    assert((await page.locator("[data-servicos-lista] [data-campo=preco]").first().inputValue()) === "120,00", "preço não veio preenchido");
+    // Adicionar e remover serviço
+    await page.locator("[data-servico-adicionar]").click();
+    await page.locator("[data-servicos-lista] li").nth(1).locator("[data-campo=nome]").fill("Remoção");
+    await page.locator("[data-servicos-lista] li").nth(1).locator("[data-campo=preco]").fill("30");
+    await page.locator("[data-servicos-lista] li").nth(0).locator(".servico-linha__remover").click();
+    assert((await page.locator("#servicos").inputValue()) === "Remoção | R$ 30", "lista de serviços não atualizou: " + await page.locator("#servicos").inputValue());
     assert((await page.locator("[data-fotos-atuais] li").count()) === 1, "foto anterior não apareceu");
     await page.locator("[data-fotos-atuais] button").click();
     assert(/Desfazer/.test(await page.locator("[data-fotos-atuais] button").textContent()), "botão não virou Desfazer");
@@ -406,7 +424,7 @@ const DEMOS = [
     const id = new URL(page.url()).searchParams.get("pedido");
     assert((await page.locator("#negocio").inputValue()) === "Maria Lash", "nome do negócio não veio do pedido");
     await page.locator("#apresentacao").fill("Cílios naturais com hora marcada");
-    await page.locator("#servicos").fill("Volume brasileiro | R$ 150 | 2h\nManutenção | R$ 90 | 1h30\nDesign de sobrancelha - R$ 40");
+    await preencherServicos(page, [["Volume brasileiro", "150", "2h"], ["Manutenção", "90", "1h30"], ["Design de sobrancelha", "40"]]);
     await page.locator("#whatsapp_negocio").fill("85988887777");
     await page.locator("#horarios").fill("Terça a sábado, 9h às 18h");
     await page.locator("#instagram").fill("@marialash");

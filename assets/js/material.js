@@ -34,6 +34,80 @@
     verPrevia.href = "/previa/?id=" + encodeURIComponent(pedido) + "&t=" + encodeURIComponent(token);
   }
 
+  // ---------- Serviços: lista com Adicionar/Remover ----------
+  // Grava no campo de texto "servicos" (nome | preço | duração), que é o que vai ao servidor.
+  var editor = document.querySelector("[data-servicos-editor]");
+  var listaServ = document.querySelector("[data-servicos-lista]");
+  var MAX_SERV = 30;
+
+  function campo(rotulo, nome, valor, extra) {
+    var lab = document.createElement("label");
+    if (nome === "nome") lab.className = "servico-linha__nome";
+    lab.appendChild(document.createTextNode(rotulo));
+    var inp = document.createElement("input");
+    inp.type = "text"; inp.value = valor || ""; inp.setAttribute("data-campo", nome);
+    Object.keys(extra || {}).forEach(function (k) { inp.setAttribute(k, extra[k]); });
+    inp.addEventListener("input", gravarServicos);
+    lab.appendChild(inp);
+    return lab;
+  }
+
+  function linhaServico(s) {
+    var li = document.createElement("li");
+    li.className = "servico-linha";
+    li.appendChild(campo("Serviço", "nome", s.nome, { maxlength: "80", placeholder: "Ex.: Volume brasileiro" }));
+    li.appendChild(campo("Preço", "preco", s.preco, { maxlength: "20", inputmode: "decimal", placeholder: "Ex.: 130,00" }));
+    li.appendChild(campo("Duração (opcional)", "duracao", s.duracao, { maxlength: "30", placeholder: "Ex.: 2h" }));
+    var rm = document.createElement("button");
+    rm.type = "button"; rm.className = "btn btn-outline servico-linha__remover"; rm.textContent = "Remover";
+    rm.addEventListener("click", function () {
+      li.remove();
+      if (!listaServ.children.length) listaServ.appendChild(linhaServico({}));
+      gravarServicos();
+      var prox = listaServ.querySelector("input"); if (prox) prox.focus();
+    });
+    li.appendChild(rm);
+    return li;
+  }
+
+  function lerTexto(texto) {
+    return String(texto || "").split(/\r?\n/).map(function (l) { return l.trim(); }).filter(Boolean).map(function (l) {
+      var p = l.split(/\s*\|\s*|\s*·\s*|\s*\/\s*(?=(?:R\$\s*)?\d)/);
+      return { nome: p[0] || "", preco: (p[1] || "").replace(/^R\$\s*/i, ""), duracao: p.slice(2).join(" ") };
+    });
+  }
+
+  function gravarServicos() {
+    if (!editor || editor.hidden) return;
+    form.elements.servicos.value = Array.prototype.map.call(listaServ.children, function (li) {
+      var v = function (n) { return li.querySelector("[data-campo=" + n + "]").value.trim().replace(/\|/g, "/"); };
+      if (!v("nome")) return "";
+      var preco = v("preco");
+      if (preco && /^\d/.test(preco)) preco = "R$ " + preco;
+      return [v("nome"), preco, v("duracao")].filter(Boolean).join(" | ");
+    }).filter(Boolean).join("\n");
+  }
+
+  function montarServicos() {
+    if (!editor) return;
+    listaServ.textContent = "";
+    var itens = lerTexto(form.elements.servicos.value);
+    (itens.length ? itens : [{}]).forEach(function (s) { listaServ.appendChild(linhaServico(s)); });
+    editor.hidden = false;
+    document.querySelector("[data-servicos-texto]").hidden = true;
+    gravarServicos();
+  }
+
+  if (editor) {
+    document.querySelector("[data-servico-adicionar]").addEventListener("click", function () {
+      if (listaServ.children.length >= MAX_SERV) return;
+      var li = linhaServico({});
+      listaServ.appendChild(li);
+      li.querySelector("input").focus();
+    });
+    montarServicos();
+  }
+
   // ---------- Fotos: reduz no aparelho ----------
 
   function reduzir(arquivo) {
@@ -109,6 +183,7 @@
   function preencherAnterior(a) {
     ["negocio", "apresentacao", "servicos", "whatsapp_negocio", "endereco", "horarios", "instagram", "contato", "detalhes"]
       .forEach(function (k) { if (form.elements[k] && a[k]) form.elements[k].value = a[k]; });
+    montarServicos();
     if (a.agenda) {
       form.querySelectorAll("input[name=agenda_dias]").forEach(function (cb) { cb.checked = a.agenda.dias.indexOf(Number(cb.value)) !== -1; });
       form.elements.agenda_abre.value = a.agenda.abre;
@@ -160,7 +235,12 @@
     var primeiro = null;
     function check(campo, msg) { setError(campo, msg); if (msg && !primeiro) primeiro = campo; }
     check("negocio", form.elements.negocio.value.trim() ? "" : "Informe o nome do negócio.");
-    check("servicos", form.elements.servicos.value.trim() ? "" : "Informe pelo menos um serviço.");
+    gravarServicos();
+    var semServico = form.elements.servicos.value.trim() ? "" : "Informe pelo menos um serviço.";
+    check("servicos", semServico);
+    var errEditor = document.getElementById("servicos-editor-erro");
+    if (errEditor) errEditor.textContent = semServico;
+    if (semServico && editor && !editor.hidden) { primeiro = null; var i1 = listaServ.querySelector("input"); if (i1) { i1.focus(); return "__editor"; } }
     var w = form.elements.whatsapp_negocio.value.replace(/\D/g, "");
     if (w.length >= 12 && w.indexOf("55") === 0) w = w.slice(2);
     check("whatsapp_negocio", w && !/^[1-9]{2}9?\d{8}$/.test(w) ? "Confira o WhatsApp (com DDD)." : "");
@@ -173,7 +253,7 @@
   form.addEventListener("submit", function (ev) {
     ev.preventDefault();
     var primeiro = validar();
-    if (primeiro) { document.getElementById(primeiro).focus(); return; }
+    if (primeiro) { if (primeiro !== "__editor") document.getElementById(primeiro).focus(); return; }
     if (fotosProntas.length > vagas()) {
       fotosInfo.textContent = "São " + (fotosMantidas() + fotosProntas.length) + " fotos. O máximo é " + MAX_FOTOS + ": remova alguma.";
       return;

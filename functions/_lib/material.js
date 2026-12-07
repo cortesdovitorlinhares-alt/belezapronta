@@ -18,15 +18,23 @@ export function formatoDaFoto(bytes) {
   return null;
 }
 
-/** "Unha em gel | R$ 70 | 1h" → { nome, detalhe }. Uma linha por serviço. */
+/** "110" / "110,00" / "R$ 130.00" → "R$ 110,00"; outro texto fica como está. */
+export function formatarPreco(parte) {
+  const m = /^(?:R\$\s*)?(\d{1,5})(?:[.,](\d{1,2}))?$/i.exec(String(parte || "").trim());
+  if (!m) return String(parte || "").trim();
+  return `R$ ${m[1]},${(m[2] || "00").padEnd(2, "0")}`;
+}
+
+/** "Unha em gel | R$ 70 | 1h" (ou "Clássico / 110,00") → { nome, detalhe }. Uma linha por serviço. */
 export function lerServicos(texto) {
   return String(texto || "").split(/\r?\n/)
     .map((l) => l.replace(/^[\s•\-–*]+/, "").trim())
     .filter(Boolean)
-    .slice(0, 20)
+    .slice(0, 30)
     .map((linha) => {
-      const partes = linha.split(/\s*[|;]\s*|\s+[-–—]\s+/).map((p) => p.trim()).filter(Boolean);
-      return { nome: (partes[0] || "").slice(0, 80), detalhe: partes.slice(1).join(" · ").slice(0, 80) };
+      const partes = linha.split(/\s*[|;]\s*|\s+[-–—]\s+|\s*\/\s*(?=(?:R\$\s*)?\d)/).map((p) => p.trim()).filter(Boolean);
+      const resto = partes.slice(1).map(formatarPreco);
+      return { nome: (partes[0] || "").slice(0, 80), detalhe: resto.join(" · ").slice(0, 80) };
     })
     .filter((s) => s.nome);
 }

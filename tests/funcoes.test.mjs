@@ -374,7 +374,7 @@ test("material: ligado ao pedido, fotos no D1, serviços organizados e link assi
     const linha = await env.DB.prepare("SELECT * FROM materiais WHERE protocolo = ?").bind(ok.dados.protocolo).first();
     assert.equal(linha.pedido_id, p.pedido.id);
     const dados = JSON.parse(linha.dados);
-    assert.deepEqual(dados.servicos, [{ nome: "Manicure", detalhe: "R$ 35 · 40 min" }, { nome: "Esmaltação em gel", detalhe: "R$ 70" }]);
+    assert.deepEqual(dados.servicos, [{ nome: "Manicure", detalhe: "R$ 35,00 · 40 min" }, { nome: "Esmaltação em gel", detalhe: "R$ 70,00" }]);
     assert.equal(dados.whatsapp, "85988887777");
     assert.equal(dados.instagram, "studioana");
 
@@ -411,7 +411,7 @@ test("material: reenvio vem preenchido, mantém só as fotos escolhidas e aceita
     assert.equal((await consultar(novoToken())).anterior, undefined);
     const ant = (await consultar(p.token)).anterior;
     assert.equal(ant.negocio, "Studio Ana");
-    assert.equal(ant.servicos, "Manicure | R$ 35 | 40 min\nEsmaltação em gel | R$ 70");
+    assert.equal(ant.servicos, "Manicure | R$ 35,00 | 40 min\nEsmaltação em gel | R$ 70,00");
     assert.equal(ant.instagram, "@studioana");
     assert.deepEqual(ant.agenda, { dias: [2, 3, 6], abre: "09:00", fecha: "18:00" });
     assert.equal(ant.fotos.length, 3);
@@ -788,4 +788,14 @@ test("entrar: link de acesso por e-mail, sem revelar se o e-mail existe e com li
     await entrar("nay@example.com");
     assert.equal(fake.emails().length, n, "mais de 3 por hora: não envia");
   } finally { fake.restaurar(); }
+});
+
+test("serviços: entende 'Clássico / 110,00' e padroniza o preço", async () => {
+  const { lerServicos } = await import("../functions/_lib/material.js");
+  assert.deepEqual(lerServicos("Cílios\nClássico / 110,00\nVolume Brasileiro / 130.00\nMão/pé | 50"), [
+    { nome: "Cílios", detalhe: "" },
+    { nome: "Clássico", detalhe: "R$ 110,00" },
+    { nome: "Volume Brasileiro", detalhe: "R$ 130,00" },
+    { nome: "Mão/pé", detalhe: "R$ 50,00" }
+  ]);
 });

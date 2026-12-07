@@ -434,3 +434,10 @@
 .agenda-dias label { display: inline-flex; align-items: center; gap: .3rem; padding: .45rem .7rem; border: 1px solid rgba(74,31,61,.25); border-radius: 999px; min-height: 40px; }
 .agenda-horas { display: flex; gap: 1rem; flex-wrap: wrap; margin-bottom: .4rem; }
 .agenda-horas label { display: grid; gap: .25rem; }
+
+/* Envio de material: lista de serviços */
+.servicos-lista { list-style: none; margin: .5rem 0; padding: 0; display: grid; gap: .6rem; }
+.servico-linha { display: grid; grid-template-columns: 1fr 1fr; gap: .4rem; padding: .7rem; border: 1px solid rgba(74,31,61,.18); border-radius: 12px; background: #fff; }
+.servico-linha label { display: grid; gap: .2rem; font-size: .85rem; }
+.servico-linha .servico-linha__nome { grid-column: 1 / -1; }
+.servico-linha__remover { grid-column: 1 / -1; justify-self: end; padding: .3rem .8rem; min-height: 40px; font-size: .85rem; }

@@ -7,10 +7,10 @@
   <meta name="description" content="Envie as fotos e as informações do seu negócio para a criação do seu site profissional com a BelezaPronta.">
   <meta name="robots" content="noindex">
   <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/assets/css/base.css?v=20261209p">
-  <link rel="stylesheet" href="/assets/css/site.css?v=20261209p">
-  <script src="/assets/js/whatsapp.js?v=20261209p" defer></script>
-  <script src="/assets/js/material.js?v=20261209p" defer></script>
+  <link rel="stylesheet" href="/assets/css/base.css?v=20261209q">
+  <link rel="stylesheet" href="/assets/css/site.css?v=20261209q">
+  <script src="/assets/js/whatsapp.js?v=20261209q" defer></script>
+  <script src="/assets/js/material.js?v=20261209q" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
@@ -44,7 +44,13 @@
             <label for="apresentacao">Frase de apresentação <small>(opcional)</small></label>
             <input id="apresentacao" name="apresentacao" maxlength="200" placeholder="Ex.: Cílios naturais e duradouros, com hora marcada">
           </div>
-          <div class="field">
+          <div class="field servicos-editor" data-servicos-editor hidden>
+            <p class="field__label" id="servicos-titulo">Serviços e preços</p>
+            <ul class="servicos-lista" data-servicos-lista aria-labelledby="servicos-titulo"></ul>
+            <button type="button" class="btn btn-outline" data-servico-adicionar>+ Adicionar serviço</button>
+            <span class="field__error" id="servicos-editor-erro" aria-live="polite"></span>
+          </div>
+          <div class="field" data-servicos-texto>
             <label for="servicos">Serviços e preços (um por linha)</label>
             <textarea id="servicos" name="servicos" rows="6" maxlength="3000" aria-describedby="servicos-ajuda servicos-erro" required placeholder="Volume brasileiro | R$ 150 | 2h&#10;Manutenção | R$ 90 | 1h30"></textarea>
             <small id="servicos-ajuda">Use "|" para separar nome, preço e duração. Ex.: <em>Volume brasileiro | R$ 150 | 2h</em></small>
