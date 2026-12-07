@@ -186,6 +186,25 @@ const DEMOS = [
       assert(/não atendemos/i.test(await page.locator("#data-erro").textContent()), "erro de dia fechado ausente");
       await page.close();
     });
+    await test(`${demo.url}: hoje sem horários restantes mostra erro na data`, async () => {
+      // Quarta-feira às 23h: todos os horários de hoje já passaram.
+      const late = new Date(nextWeekday(3) + "T23:00:00");
+      // Contexto próprio: o relógio falso vale para o contexto inteiro.
+      const ctx = await browser.newContext({ ...devices["iPhone 13"] });
+      const page = await ctx.newPage();
+      await page.clock.setFixedTime(late);
+      await page.goto(base + demo.url);
+      await page.locator("#nome").fill("Cliente Teste");
+      await page.locator("#servico").selectOption({ index: 1 });
+      if (demo.pro) await page.locator("#profissional").selectOption("Sem preferência");
+      await page.locator("#data").fill(nextWeekday(3));
+      await page.locator("#data").dispatchEvent("change");
+      assert(await page.locator("#horario").isDisabled(), "horário deveria ficar desabilitado");
+      await page.locator("form[data-booking] [type=submit]").click();
+      assert(/não há horários/i.test(await page.locator("#data-erro").textContent()), "erro de dia sem horários ausente");
+      assert(await page.evaluate(() => document.activeElement.id === "data"), "foco não foi para a data");
+      await ctx.close();
+    });
     await test(`${demo.url}: fluxo completo monta mensagem de agendamento`, async () => {
       const { page } = await open(mobile, demo.url);
       let popups = 0;

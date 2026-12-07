@@ -110,6 +110,9 @@
     else if (d < today()) dateMsg = "Escolha uma data a partir de hoje.";
     else if (d > max) dateMsg = "Agendamentos com até 60 dias de antecedência.";
     else if (closed.indexOf(d.getDay()) !== -1) dateMsg = "Não atendemos neste dia da semana (" + WEEKDAYS[d.getDay()] + ").";
+    // Ex.: hoje depois do último horário, ou sábado sem horários configurados.
+    // O campo de horário fica desabilitado nesses casos, então o erro vai na data.
+    else if (fields.time.disabled) dateMsg = "Não há horários disponíveis neste dia. Escolha outra data.";
     check(fields.date, dateMsg);
 
     check(fields.time, !dateMsg && !fields.time.value ? "Escolha um horário." : "");
