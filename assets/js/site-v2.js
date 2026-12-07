@@ -52,9 +52,8 @@
     });
   }
 
-  // Pares reais de antes e depois enviados para a proposta (arquivos em
-  // /assets/img/proposta/). Sem par, o comparador vira demonstração: o
-  // "antes" é a mesma foto do portfólio em tons de cinza.
+  // Antes e depois: só aparece com um par real de fotos (arquivos em
+  // /assets/img/proposta/). Sem par, a seção fica escondida.
   var PARES = {
     // "estudio-nay-linhares": { antes: "/assets/img/proposta/nay-antes.jpg", depois: "/assets/img/proposta/nay-depois.jpg" }
   };
@@ -62,14 +61,10 @@
   function comparador() {
     var slug = (location.pathname.split("/")[2] || "").toLowerCase();
     var par = PARES[slug];
-    var fotos = Array.prototype.map.call(document.querySelectorAll("[data-hero-foto] img"), function (i) { return i.src; })
-      .filter(function (s) { return s && s.indexOf("/api/sites/") !== -1; });
-    if (!par && !fotos.length) return;
-    var src = par ? par.depois : (fotos[1] || fotos[0]);
+    if (!par) return;
     var box = $("[data-v2-comparador]");
-    var depois = el("img"); depois.src = src; depois.alt = par ? "Depois do procedimento" : "Depois do procedimento (exemplo)"; depois.width = 800; depois.height = 1000;
-    var antes = el("img", "v2-comparador__antes" + (par ? " is-real" : "")); antes.src = par ? par.antes : src; antes.alt = par ? "Antes do procedimento" : ""; antes.width = 800; antes.height = 1000;
-    if (par) { var aviso = $(".v2-aviso"); if (aviso) aviso.hidden = true; }
+    var depois = el("img"); depois.src = par.depois; depois.alt = "Depois do procedimento"; depois.width = 800; depois.height = 1000;
+    var antes = el("img", "v2-comparador__antes is-real"); antes.src = par.antes; antes.alt = "Antes do procedimento"; antes.width = 800; antes.height = 1000;
     var range = el("input");
     range.type = "range"; range.min = "0"; range.max = "100"; range.value = "50";
     range.setAttribute("aria-label", "Mover a divisão entre antes e depois");
@@ -127,7 +122,7 @@
 
   quandoPronto(function () {
     var titulo = $("[data-negocio]");
-    if (titulo) document.title = titulo.textContent + " — novo visual (proposta)";
+    if (titulo) document.title = titulo.textContent;
     destaques();
     comparador();
     mapa();
