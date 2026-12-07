@@ -73,6 +73,31 @@
         ver.href = "/previa/?id=" + encodeURIComponent(p.id) + "&admin=1";
         acoes.appendChild(ver);
       }
+      if (p.tipo !== "cortesia" && (p.status === "aguardando_pagamento" || p.status === "expirado")) {
+        var valor = "R$ " + (p.total_centavos / 100).toFixed(2).replace(".", ",");
+        var pagoBtn = el("button", "btn btn-outline", "Marcar como pago (" + valor + ")");
+        pagoBtn.type = "button";
+        var pagoMsg = el("p", "field__error");
+        var armado = false;
+        pagoBtn.addEventListener("click", function () {
+          // Dois toques: o primeiro só pede confirmação (sem janela pop-up)
+          if (!armado) {
+            armado = true;
+            pagoBtn.textContent = "Confirmar: já vi " + valor + " no Asaas";
+            pagoMsg.textContent = "Confira no app do Asaas antes. Isso libera a aprovação da prévia para a cliente.";
+            return;
+          }
+          pagoBtn.disabled = true;
+          api("/api/admin/pedidos/" + encodeURIComponent(p.id) + "/pago", { method: "POST", body: "{}" })
+            .then(function (r) {
+              pagoBtn.disabled = false;
+              if (!r.ok) { pagoMsg.textContent = r.d.error || "Não foi possível marcar."; return; }
+              atualizar();
+            });
+        });
+        acoes.appendChild(pagoBtn);
+        acoes.appendChild(pagoMsg);
+      }
       if (p.etapa === "aprovado" || p.etapa === "publicado") {
         var f = el("form", "admin-publicar");
         var lab = el("label", null, "Endereço publicado");

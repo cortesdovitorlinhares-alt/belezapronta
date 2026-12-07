@@ -19,6 +19,7 @@ import * as webhook from "../functions/api/asaas/webhook.js";
 import * as dominio from "../functions/api/dominio.js";
 import * as status from "../functions/api/status.js";
 import * as material from "../functions/api/material.js";
+import * as marcarPago from "../functions/api/admin/pedidos/[id]/pago.js";
 import * as foto from "../functions/api/material/foto.js";
 
 const novoToken = () => Buffer.from(webcrypto.getRandomValues(new Uint8Array(24))).toString("hex");
@@ -616,5 +617,32 @@ test("sem LINK_SECRET: segredo dos links vem do ADMIN_TOKEN e as fotos abrem", a
     assert.equal((await baixar(env, link)).status, 200);
     const outroAdmin = { ...env, ADMIN_TOKEN: "outra-senha-de-admin-123456" };
     assert.equal((await baixar(outroAdmin, link)).status, 404, "trocar o ADMIN_TOKEN invalida os links");
+  } finally { fake.restaurar(); }
+});
+
+test("painel: marcar como pago manualmente libera a aprovação; exige senha e não vale para cortesia", async () => {
+  const env = ambienteCompleto();
+  delete env.ASAAS_API_KEY; delete env.ASAAS_WEBHOOK_TOKEN;
+  const fake = instalarFetchFalso();
+  try {
+    const token = novoToken();
+    const { ctx } = contexto(env, { url: "/api/pedidos", method: "POST", body: JSON.stringify({ token, nome: "Cliente", negocio: "Manicure", whatsapp: "85988887777", aceite: true }), headers: { Origin: ORIGEM, "Content-Type": "application/json" } });
+    const criado = await (await pedidos.onRequestPost(ctx)).json();
+    const id = criado.pedido.id;
+    const chamar = async (senha) => {
+      const c = contexto(env, { url: `/api/admin/pedidos/${id}/pago`, method: "POST", body: "{}", headers: senha ? { Authorization: "Bearer " + senha } : {} }).ctx;
+      c.params = { id };
+      const r = await marcarPago.onRequestPost(c);
+      return { status: r.status, dados: await r.json() };
+    };
+    assert.equal((await chamar()).status, 401);
+    assert.equal((await chamar("senha-errada-com-mais-de-20")).status, 401);
+    const ok = await chamar(env.ADMIN_TOKEN);
+    assert.equal(ok.status, 200, JSON.stringify(ok.dados));
+    assert.equal(ok.dados.pedido.status, "pago");
+    const linha = await env.DB.prepare("SELECT status, pago_em FROM pedidos WHERE id = ?").bind(id).first();
+    assert.equal(linha.status, "pago");
+    assert.ok(linha.pago_em);
+    assert.equal((await chamar(env.ADMIN_TOKEN)).dados.jaPago, true);
   } finally { fake.restaurar(); }
 });
