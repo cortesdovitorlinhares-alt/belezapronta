@@ -186,8 +186,9 @@ for (const f of files.filter((f) => /\.(html|js|css|md|txt|xml|json|toml)$|_head
 }
 
 // Peso total (desempenho em celular)
+// (só o que vai para o navegador: functions/ roda no servidor)
 const weight = files
-  .filter((f) => /\.(html|css|js|svg)$/.test(f))
+  .filter((f) => /\.(html|css|js|svg)$/.test(f) && !f.includes(`${join(root, "functions")}`))
   .reduce((sum, f) => sum + statSync(f).size, 0);
 check(weight < 250 * 1024, root, `peso total de HTML/CSS/JS/SVG acima de 250 KB (${Math.round(weight / 1024)} KB)`);
 

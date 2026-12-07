@@ -1,84 +1,69 @@
-# Configuração (Cloudflare, Asaas, Resend)
+# Configuração (Cloudflare, Resend, Asaas)
 
-Ordem recomendada: **prévia primeiro, com o Asaas em sandbox**. Só depois produção.
+Ordem: **primeiro o que o piloto da sua irmã precisa (seção 1)**. O resto é só para cobrar clientes.
 
-Sem nada configurado, o site já funciona no **modo simples**: pedido com protocolo gerado no navegador, link fixo do Asaas e pedido enviado pelo WhatsApp. Cada item abaixo liga uma parte do **modo completo**.
+Para ver o que já está ligado, abra `/api/status` na prévia (só mostra verdadeiro/falso).
 
-| O que liga | Precisa de |
-| --- | --- |
-| Pedido registrado antes do pagamento e página `/pedido/` | D1 (`DB`) |
-| Aviso de pedido novo no seu Gmail | Resend (`RESEND_API_KEY`, `AVISO_EMAIL_DE`, `AVISO_EMAIL_PARA`) |
-| Cobrança ligada ao pedido + "Pagamento confirmado" automático | Asaas API (`ASAAS_API_KEY`, `ASAAS_AMBIENTE`) + webhook (`ASAAS_WEBHOOK_TOKEN`) |
-| Envio de fotos e dados pelo site | R2 (`MATERIAL_BUCKET`) + Resend + `LINK_SECRET` |
-| Consulta de domínio | nada (usa o RDAP público) |
+| Parte | Precisa de | Para o piloto? |
+| --- | --- | --- |
+| Convite, pedido, prévia e aprovação | D1 (`DB`) + `ADMIN_TOKEN` | **Sim** |
+| Envio de fotos e aviso no Gmail com protocolo | D1 + Resend + `LINK_SECRET` | **Sim** |
+| Consulta de domínio (contratação paga) | nada (RDAP público) | Não |
+| Cobrança ligada ao pedido + confirmação automática | Asaas API + webhook | Não |
 
-Para conferir o que está ativo, abra `/api/status` na prévia ou na produção (só mostra verdadeiro/falso).
+> As fotos ficam no próprio D1 (reduzidas no celular antes do envio). **Não é preciso R2**, que pede cartão cadastrado.
+
+Links do painel (sua conta Cloudflare `110cfc1f…`):
+- D1: https://dash.cloudflare.com/110cfc1f5532a9079152acc3ce83cbc5/workers/d1
+- Projeto belezapronta: https://dash.cloudflare.com/110cfc1f5532a9079152acc3ce83cbc5/pages/view/belezapronta
 
 ---
 
-## 1. Cloudflare
+## 1. Piloto (sem cobrança)
 
-No painel: **Workers & Pages → belezapronta → Settings**. Cada variável e cada binding pode ser diferente em **Preview** e **Production**. Depois de mudar, faça um novo deploy (envie um commit ou use *Retry deployment*).
+### 1.1 Banco D1
+1. Abra o link do **D1** acima → toque em **Create** (ou *Create database*) → nome `belezapronta` → **Create**.
+2. No banco criado, toque em **Console**. Cole **todo** o arquivo `migrations/0001_inicial.sql` → **Execute**. Depois cole `migrations/0002_piloto.sql` → **Execute**. (Uma vez cada, nessa ordem.)
+3. Abra o **projeto belezapronta** → aba **Settings** → **Bindings** → **+ Add** → **D1 database** → *Variable name* **`DB`** → banco `belezapronta` → **Save**. Faça isso para **Preview** (e depois para **Production**, quando for publicar).
 
-### 1.1 Banco D1 (pedidos)
-1. **Storage & Databases → D1 → Create**. Nome: `belezapronta-previa` (e depois `belezapronta` para produção).
-2. Abra o banco → **Console** → cole todo o arquivo `schema.sql` → **Execute**.
-3. No projeto Pages → **Settings → Bindings → Add → D1 database**. Nome da variável: **`DB`**. Escolha o banco certo para Preview e para Production.
-
-### 1.2 R2 (fotos das clientes)
-1. **R2 → Create bucket**: `belezapronta-material`. **Não** ative acesso público (deixe *Public access* desligado).
-2. Em **Settings → Object lifecycle rules**, crie uma regra para apagar objetos após **30 dias** (as fotos ficam guardadas por você antes disso).
-3. No projeto Pages → **Bindings → Add → R2 bucket**. Nome: **`MATERIAL_BUCKET`**.
+### 1.2 Resend (e-mail de aviso)
+1. Crie a conta em https://resend.com/signup **com o seu Gmail comercial** (o que deve receber os avisos).
+2. Abra https://resend.com/api-keys → **Create API Key** → permissão *Sending access* → copie a chave (ela aparece uma vez).
+3. **Remetente:** sem domínio próprio verificado, use `BelezaPronta <onboarding@resend.dev>`. Esse remetente só entrega para o **e-mail da conta do Resend** — por isso a conta precisa ser do seu Gmail. Ter um Gmail não verifica nada: para usar outro remetente (ex.: `avisos@seudominio.com.br`) é preciso um domínio próprio verificado em https://resend.com/domains.
 
 ### 1.3 Variáveis e segredos
-Em **Settings → Variables and Secrets** (use o tipo *Secret* para os marcados com 🔒):
+Projeto belezapronta → **Settings** → **Variables and Secrets** → **+ Add** (ambiente **Preview**; depois repita em **Production**). Cole os valores **direto no Cloudflare** — nunca no chat nem no GitHub. Use o tipo **Secret** nos marcados com 🔒.
 
 | Nome | Valor |
 | --- | --- |
-| `ASAAS_API_KEY` 🔒 | Chave de API do Asaas (sandbox na prévia, produção na produção) |
-| `ASAAS_AMBIENTE` | `sandbox` na prévia; `producao` na produção |
-| `ASAAS_WEBHOOK_TOKEN` 🔒 | Senha aleatória de 40+ caracteres (gere num gerenciador de senhas). **Não** use a chave de API. |
-| `RESEND_API_KEY` 🔒 | Chave do Resend |
-| `AVISO_EMAIL_DE` | `BelezaPronta <onboarding@resend.dev>` (até ter domínio próprio) |
+| `RESEND_API_KEY` 🔒 | A chave do passo 1.2 |
+| `AVISO_EMAIL_DE` | `BelezaPronta <onboarding@resend.dev>` |
 | `AVISO_EMAIL_PARA` | Seu Gmail comercial (o mesmo da conta do Resend) |
-| `LINK_SECRET` 🔒 | Outra senha aleatória de 40+ caracteres (assina os links das fotos) |
+| `LINK_SECRET` 🔒 | Senha aleatória com **40+ caracteres** (gerenciador de senhas do celular: "gerar senha"). Assina os links das fotos. |
+| `ADMIN_TOKEN` 🔒 | Outra senha com **20+ caracteres**. É a senha do painel `/admin/`. Guarde no gerenciador. |
 
-### 1.4 (Opcional) Proteger os links das fotos com login
-Os links das fotos já são assinados e vencem em 14 dias. Para exigir também login com o seu e-mail: **Zero Trust → Access → Applications → Add → Self-hosted**, domínio `belezapronta.pages.dev`, caminho `/api/material/foto`, política *Allow* para o seu Gmail.
+Depois de salvar, **faça um novo deploy da prévia**: projeto → **Deployments** → no deploy da branch `piloto/convite`, menu **⋯** → **Retry deployment**.
 
----
-
-## 2. Asaas
-
-### 2.1 Pix
-Hoje os links aceitam **só cartão** (R$ 197 e R$ 447) ou **cartão e boleto** (R$ 347 e manutenção). Para ligar o Pix:
-1. Com a conta aprovada, cadastre uma **chave Pix** no Asaas (menu **Pix → Minhas chaves**).
-2. Edite **cada link de pagamento** → **Formas de pagamento** → marque **Pix** → salve. Na manutenção, deixe **só cartão** (para a cobrança mensal sair sozinha).
-3. Teste um link e veja se o QR Code aparece.
-4. Só então acrescente `"PIX"` em `formasPagamento` no `assets/data/catalogo.js`, rode `npm run versao` e `npm test`.
-
-### 2.2 Renomeie os links (o nome aparece para a cliente)
-- R$ 347: está como "Plano Domínio .com.br", mas vale para .com.br **e** .com → `BelezaPronta – Plano + Domínio próprio`.
-- R$ 447: falta o "+" → `BelezaPronta – Plano + Domínios .com.br e .com`.
-
-### 2.3 Dados do vendedor no checkout
-A página de pagamento mostra **nome completo, CPF, e-mail, telefone e cidade**. Pergunte ao Asaas se dá para ocultar o CPF ou mostrar um nome fantasia, e se uma conta CPF pode virar CNPJ depois (ou se é preciso abrir outra conta).
-
-### 2.4 API e webhook (modo completo) — comece pelo sandbox
-1. Crie uma conta em **sandbox.asaas.com** → **Integrações → Chaves de API** → gere a chave → `ASAAS_API_KEY` da **Preview**, com `ASAAS_AMBIENTE=sandbox`.
-2. **Integrações → Webhooks → Criar**:
-   - URL: `https://<branch>.belezapronta.pages.dev/api/asaas/webhook` (na prévia) — em produção, `https://belezapronta.pages.dev/api/asaas/webhook`;
-   - Token de autenticação: o mesmo valor de `ASAAS_WEBHOOK_TOKEN`;
-   - Eventos: `CHECKOUT_PAID`, `CHECKOUT_EXPIRED`, `CHECKOUT_CANCELED`, `PAYMENT_CONFIRMED`, `PAYMENT_RECEIVED`, `PAYMENT_REFUNDED`.
-3. Faça um pedido na prévia e pague com o cartão de teste do sandbox. A página `/pedido/` deve mudar para **Pagamento confirmado** sozinha, e o Gmail recebe o aviso.
-4. Se o Asaas recusar a URL de retorno do checkout, cadastre o endereço do site nos dados comerciais da conta.
-5. Depois de tudo certo, repita com a chave de **produção** nas variáveis de **Production**.
-
-Sem a API, o pedido continua sendo registrado (com D1) e a cliente paga pelo link fixo; o aviso no Gmail diz "confira manualmente". Pagamentos por link que chegarem pelo webhook sem pedido ligado geram um e-mail "Atenção" para conferência.
+### 1.4 Conferir
+Abra `https://piloto-convite.belezapronta.pages.dev/api/status`. Deve mostrar `"pedidos":true`, `"email":true`, `"material":true`, `"admin":true`.
 
 ---
 
-## 3. Resend (e-mails)
-1. Crie a conta em **resend.com** com o seu **Gmail comercial**.
-2. **API Keys → Create** (permissão *Sending access*) → `RESEND_API_KEY`.
-3. Sem domínio próprio, o remetente `onboarding@resend.dev` só entrega para o e-mail da sua conta — é exatamente o que precisamos (os avisos são só para você). Com domínio próprio, valide-o no Resend e troque `AVISO_EMAIL_DE`.
+## 2. Para cobrar clientes (não bloqueia o piloto)
+
+### 2.1 Pix nos links do Asaas
+Hoje: R$ 197 e R$ 447 aceitam **só cartão**; R$ 347 e a manutenção aceitam **cartão e boleto**. Nenhum tem Pix.
+1. No Asaas, cadastre uma **chave Pix** (menu **Pix** → **Minhas chaves** / *Cadastrar chave*).
+2. Edite cada link (**Cobranças → Links de pagamento** → link → **Editar**) → **Formas de pagamento** → marque **Pix** → salvar. Na manutenção, deixe **só cartão**.
+3. Me avise: eu acrescento `"PIX"` no catálogo e o site passa a dizer "Pix ou cartão".
+
+Renomeie também: R$ 347 → `BelezaPronta – Plano + Domínio próprio`; R$ 447 → `BelezaPronta – Plano + Domínios .com.br e .com`.
+
+### 2.2 API e webhook (sandbox primeiro)
+1. Crie conta em https://sandbox.asaas.com → **Integrações → Chaves de API** → gerar → cole em `ASAAS_API_KEY` 🔒 (Preview) e crie `ASAAS_AMBIENTE` = `sandbox`.
+2. **Integrações → Webhooks → Criar**: URL `https://piloto-convite.belezapronta.pages.dev/api/asaas/webhook`; token = uma senha de 40+ caracteres (a mesma em `ASAAS_WEBHOOK_TOKEN` 🔒); eventos `CHECKOUT_PAID`, `CHECKOUT_EXPIRED`, `CHECKOUT_CANCELED`, `PAYMENT_CONFIRMED`, `PAYMENT_RECEIVED`, `PAYMENT_REFUNDED`.
+3. Faça um pedido na prévia e pague com o cartão de teste do sandbox: a página do pedido deve mostrar **Pagamento confirmado** sozinha.
+4. Só depois repita com a chave de produção (`ASAAS_AMBIENTE` = `producao`) nas variáveis de **Production**.
+
+### 2.3 (Opcional) Login extra para ver fotos
+**Zero Trust → Access → Applications → Self-hosted**, caminho `/api/material/foto`, política *Allow* para o seu Gmail. Os links já são assinados e vencem; isto é uma camada a mais.

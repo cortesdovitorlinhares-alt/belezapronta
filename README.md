@@ -31,7 +31,8 @@ Este repositório contém a **primeira versão (MVP)** do site comercial e de tr
 | `enviar-material/` | Envio de dados e fotos ligado ao pedido |
 | `assets/data/catalogo.js` | **Preços, links do Asaas e formas de pagamento** (fonte única) |
 | `functions/` | Servidor no Cloudflare: pedidos, consulta de domínio, webhook do Asaas, material |
-| `schema.sql` | Estrutura do banco D1 |
+| `migrations/` | Estrutura do banco D1 (aplicar 0001, 0002… na ordem) |
+| `convite/`, `previa/`, `admin/` | Convite de cortesia, prévia automática com aprovação, painel interno |
 | `404.html` | Página de erro personalizada (o Cloudflare Pages a usa automaticamente) |
 | `assets/css/base.css` | Cores, tipografia, botões e modal do WhatsApp (compartilhado) |
 | `assets/css/site.css` | Estilos do site comercial |
@@ -74,7 +75,7 @@ Só as páginas, sem servidor: `python3 -m http.server 8080` (ou `npm start`).
 
 ```bash
 npm install          # instala apenas o axe-core (gratuito, usado nos testes de acessibilidade)
-npm test             # validação estática + testes do servidor (D1/R2/Asaas simulados), sem dependências
+npm test             # validação estática + testes do servidor (D1/Asaas/Resend simulados), sem dependências
 npm run test:e2e     # testes no navegador (exige Playwright com Chromium)
 ```
 

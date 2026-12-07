@@ -1,47 +1,39 @@
 # Primeira entrega real (piloto) e rotina de operação
 
-## Roteiro do piloto — site da sua irmã
+## Roteiro do piloto — site da sua irmã (convite de cortesia)
 
-O site é cortesia, mas o **domínio é comprado por você** e fica **no nome dela** (ela é a titular). Faça tudo como se fosse uma cliente: é o teste do processo.
+O site é cortesia (**sem cobrança**, preços públicos não mudam). O **link gratuito** (`*.pages.dev`) vem primeiro; o **domínio próprio** só depois de ela aprovar o site **e** autorizar o domínio.
 
-### 1. Pedido (dia 1)
-- [ ] Combine por escrito (WhatsApp) que é um piloto: o site é gratuito e o domínio é presente seu.
-- [ ] Faça o pedido pela **prévia** em `/contratar/` com os dados dela, para testar o fluxo e ganhar um protocolo. Não pague: o pedido fica "aguardando pagamento", e isso é esperado.
-- [ ] Escolha e confira o domínio na própria página (botão **Verificar disponibilidade**). Confirme também no **registro.br** (`.com.br`).
+### Antes (você, uma vez)
+1. Faça a configuração da seção 1 de `docs/configuracao.md` (D1 + Resend + 3 segredos).
+2. Abra `https://piloto-convite.belezapronta.pages.dev/admin/` → senha = `ADMIN_TOKEN` → **Novo convite** → "Irmã — piloto" → **Criar convite** → **Enviar pelo WhatsApp** (o link aparece uma só vez).
 
-### 2. Material e fotos autorizadas (dias 1–3)
-- [ ] Envie a ela o link de material da página do pedido (ou use o WhatsApp, se o envio pelo site ainda não estiver configurado).
-- [ ] Peça: logotipo (se tiver), 5 a 9 fotos do trabalho dela, lista de serviços com preço e duração, endereço, horários, Instagram e o WhatsApp de atendimento.
-- [ ] **Autorização das fotos:** ela confirma por escrito que pode usar as fotos — e que as pessoas que aparecem nelas (clientes, mãos, rostos) autorizaram. Na dúvida, use fotos sem rosto.
-- [ ] Guarde as fotos numa pasta sua (os links por e-mail valem 14 dias).
+### Ela, no celular
+1. Abre o convite → escolhe o **modelo** → preenche nome, nome do negócio e WhatsApp → **Continuar**.
+2. Preenche serviços e preços (um por linha), horários, endereço, Instagram, escolhe até 6 fotos, marca a **autorização** → **Enviar e ver a prévia**.
+3. Você recebe no Gmail: "Material recebido BM-… — pedido BP-…" com os dados e links das fotos (valem 14 dias: baixe e guarde).
+4. Ela vê a **prévia** com o modelo escolhido → **Aprovar prévia** (ou **Pedir ajustes** pelo WhatsApp e reenviar o material).
+5. A página do pedido mostra **Aguardando publicação**. Ela pode voltar pelo mesmo link quando quiser (fica salvo no celular dela).
 
-### 3. Montagem e prévia (até 7 dias úteis após o material)
-- [ ] Copie a demo mais parecida (ver "Criar a página de uma cliente real" no README) **em um repositório separado** — ex.: `cliente-nome-da-irma` — para que ela tenha um projeto próprio no Cloudflare e o domínio dela aponte só para a página dela.
-- [ ] Remova `data-demo="true"`, a faixa amarela, as etiquetas "fictício" e o `noindex`.
-- [ ] Coloque o **WhatsApp dela** no `whatsapp.js` dessa cópia.
-- [ ] Publique no Cloudflare Pages (projeto novo, conectado ao repositório dela) e mande a **prévia** (`<projeto>.pages.dev`) pelo WhatsApp.
+### Você publica (ainda manual)
+1. Copie a demo do modelo escolhido para um **projeto separado** (repositório `cliente-nome`), com os dados e fotos dela; remova `data-demo`, a faixa amarela, as etiquetas "fictício" e o `noindex`; coloque o **WhatsApp dela** no `whatsapp.js` da cópia. (Posso fazer isso por você com o material recebido.)
+2. Publique no Cloudflare Pages (projeto novo) → link `nome.pages.dev`.
+3. No painel `/admin/`, no pedido dela: cole o endereço → **Marcar como publicada**. A página do pedido passa a mostrar **Sua página está no ar** com o link.
 
-### 4. Aprovação
-- [ ] Ela pede a rodada de ajustes; você aplica.
-- [ ] Ela aprova **por escrito** ("Aprovado, pode publicar").
+### Teste no celular (antes de divulgar)
+- [ ] Abra o link no celular dela e no seu, no 4G e no Wi-Fi, e dentro do Instagram (link na bio).
+- [ ] Toque em **Agendar** e nos botões de WhatsApp: deve abrir **o número dela** com a mensagem certa.
+- [ ] Confira fotos, preços, horários e o cadeado (HTTPS).
 
-### 5. Domínio
-- [ ] Registre o domínio no **registro.br** com o **CPF dela** como titular (ela pode fazer o cadastro e você paga; ou você faz com os dados e autorização dela). `.com.br` custa cerca de R$ 40/ano no Registro.br.
-- [ ] No Cloudflare: **Add a domain** (plano Free) → troque os servidores DNS no registro.br pelos que o Cloudflare indicar → aguarde ativar.
-- [ ] No projeto Pages dela: **Custom domains → Set up a domain** → `dominio.com.br` e `www.dominio.com.br`.
-- [ ] Troque `canonical`, `og:url` e o sitemap para o domínio novo.
+### Domínio próprio (depois, só com autorização dela)
+- [ ] Ela aprova o site **e** autoriza o domínio por escrito.
+- [ ] Ela cadastra no **registro.br** com o CPF dela (ou você, com os dados que ela informar pessoalmente — nunca pelo chat). `.com.br` custa cerca de R$ 40/ano.
+- [ ] No Cloudflare: **Add a domain** (Free) → trocar os DNS no registro.br → no projeto dela, **Custom domains** → adicionar.
 
-### 6. Teste no celular (antes de divulgar)
-- [ ] Abra o domínio no celular **dela** e no seu, no 4G e no Wi-Fi, e também dentro do navegador do Instagram (link na bio).
-- [ ] Toque em **Agendar** e em todos os botões de WhatsApp: a conversa abre com **o número dela** e a mensagem certa.
-- [ ] Preencha o formulário de agendamento com um dia fechado (deve recusar) e com um dia válido.
-- [ ] Confira o cadeado (HTTPS), as fotos, os preços e o horário.
-- [ ] Coloque o link na bio do Instagram dela.
-
-### 7. Depois de 1 semana
-- [ ] Pergunte se chegaram mensagens pelo site e o que ela mudaria.
-- [ ] Peça um depoimento real (com autorização) para usar na BelezaPronta.
-- [ ] Anote quanto tempo levou cada etapa — isso define o seu prazo e o preço real.
+### Depois de 1 semana
+- [ ] Chegaram mensagens pelo site? O que ela mudaria?
+- [ ] Depoimento real, com autorização, para a BelezaPronta.
+- [ ] Anote quanto tempo levou cada etapa (define prazo e preço reais).
 
 ---
 
@@ -62,14 +54,4 @@ O site é cortesia, mas o **domínio é comprado por você** e fica **no nome de
 3. Confira: a assinatura aparece como **removida/inativa** e não há cobranças futuras listadas para ela.
 4. Mande à cliente: "Sua manutenção foi cancelada em DD/MM. Não haverá novas cobranças." A página continua no ar.
 
-### Antes de decidir sobre MEI — perguntas
-**Para o Asaas:**
-- Dá para ocultar o CPF ou mostrar nome fantasia na página de pagamento? (Hoje aparecem nome, CPF, e-mail, telefone e cidade.)
-- Uma conta CPF pode virar CNPJ ou é preciso abrir outra conta (e refazer links e assinaturas)?
-- Quais as taxas e o prazo de recebimento por forma de pagamento (cartão, Pix, boleto)? Como funciona estorno e contestação (chargeback)?
-
-**Para o contador:**
-- Criação de sites é uma atividade permitida no MEI? Qual CNAE? (Algumas atividades de tecnologia não são permitidas.)
-- Como emitir nota fiscal dos serviços e da manutenção?
-- Como tratar o domínio que você paga ao Registro.br e repassa à cliente (receita ou reembolso)?
-- Até quando é aceitável receber no CPF e quais impostos isso gera?
+As perguntas para o Asaas, o contador e o jurídico estão em `docs/pendencias-negocio.md`.

@@ -1,21 +1,21 @@
 # Origem das imagens
 
-Nenhuma das imagens tem metadados de origem (autor, câmera, programa ou licença): foram removidos ao converter para WebP. Por isso, a origem das fotos das demos precisa ser **confirmada por quem as adicionou**.
+Os arquivos não guardam metadados de origem (foram convertidos para WebP). A origem abaixo vem do **histórico do Git** e da informação do Vitor de que **as fotos ilustrativas e os retratos adicionados por ele foram gerados pelo Codex** (IA).
 
-| Arquivo | Onde aparece | Adicionada por | Origem | Situação |
+| Arquivo | Onde aparece | Adicionada em | Origem | Situação |
 | --- | --- | --- | --- | --- |
-| `assets/img/demo-manicure.webp` | Cartão da demo de manicure (página inicial) | Vitor, commit `22d8031` | **A confirmar** (gerada por IA? banco de imagens?) | ⚠️ Confirmar |
-| `assets/img/demo-lash.webp` | Cartão da demo de lash | Vitor, `22d8031` | **A confirmar** | ⚠️ Confirmar |
-| `assets/img/demo-salao.webp` | Cartão da demo de salão | Vitor, `22d8031` | **A confirmar** | ⚠️ Confirmar |
-| `assets/img/manicure-hero.webp` | Topo da demo de manicure | Vitor, `61e111b` | **A confirmar** | ⚠️ Confirmar |
-| `assets/img/equipe-carla.webp`, `equipe-juliana.webp`, `equipe-patricia.webp` | Equipe da demo de salão (retratos) | Vitor, `c1607fb` | **A confirmar** | ⚠️ Confirmar — retratos de pessoas exigem cuidado redobrado |
-| `assets/img/hero-demo-manicure.webp` | Celular no topo da página inicial | Claude, `3f60c87` | Captura de tela da própria demo de manicure | ✅ Própria |
-| `assets/img/og-image.jpg` | Prévia do link em redes sociais | Claude, `cdfc852` | Gerada no projeto | ✅ Própria |
-| `assets/img/favicon.svg` | Ícone e logotipo | Claude, `cdfc852` | Desenhada no projeto (SVG) | ✅ Própria |
+| `demo-manicure.webp` | Cartão da demo de manicure; modelo "Manicure" no convite | `22d8031` (Vitor) | Gerada por IA (Codex) | ✅ Registrada |
+| `demo-lash.webp` | Cartão da demo de lash; modelo "Lash" no convite | `22d8031` (Vitor) | Gerada por IA (Codex) | ✅ Registrada |
+| `demo-salao.webp` | Cartão da demo de salão; modelo "Salão" no convite | `22d8031` (Vitor) | Gerada por IA (Codex) | ✅ Registrada |
+| `manicure-hero.webp` | Topo da demo de manicure | `61e111b` (Vitor) | Gerada por IA (Codex) | ✅ Registrada |
+| `equipe-carla.webp`, `equipe-juliana.webp`, `equipe-patricia.webp` | Equipe da demo de salão | `c1607fb` (Vitor) | Retratos gerados por IA (Codex) — pessoas fictícias | ✅ Registrada |
+| `hero-demo-manicure.webp` | Celular no topo da página inicial | `3f60c87` (Claude) | Captura de tela da própria demo de manicure | ✅ Própria |
+| `og-image.jpg` | Prévia do link em redes sociais | `cdfc852` (Claude) | Gerada no projeto | ✅ Própria |
+| `favicon.svg` | Ícone e logotipo | `cdfc852` (Claude) | Desenhada no projeto (SVG) | ✅ Própria |
 
-**Como preencher:** para cada "A confirmar", anote a ferramenta ou o site de origem, o link e a licença (ex.: "gerada no ChatGPT/DALL·E em 07/12/2026", "Unsplash, licença Unsplash, autor X, link"). Se não souber a origem, troque a imagem por uma de origem conhecida.
+Pendência menor: anotar **a data e a ferramenta exata** usada no Codex, caso alguém pergunte. As imagens geradas por IA aparecem só nas **demos** (marcadas como ilustrativas), nunca como trabalho de uma cliente real.
 
-**Regras para imagens novas:**
-- Fotos de clientes reais: só com autorização por escrito (ver `docs/piloto.md`).
-- Bancos gratuitos: guarde o link e a licença aqui.
-- Imagens geradas por IA: registre a ferramenta; evite rostos realistas que possam parecer pessoas reais nas demos.
+## Fotos de clientes reais (ex.: piloto da sua irmã)
+- Chegam pelo formulário de material, que exige marcar a autorização (inclusive das pessoas que aparecem).
+- Ficam no D1, acessíveis só por link assinado com validade. **Só são publicadas na página dela depois da aprovação dela.**
+- Guarde a confirmação por escrito (WhatsApp) junto ao número do pedido.

@@ -1,40 +1,30 @@
 /*
  * /api/material — a cliente envia dados e fotos do site.
- * Base: branch contato-material (Vitor). Mudanças: ligado ao pedido, fotos
- * com link ASSINADO e com validade (não basta adivinhar o endereço), registro
- * no D1 e origem conferida pelo próprio endereço (funciona nas prévias).
+ * Base: branch contato-material (Vitor). Agora: ligado ao pedido (número +
+ * token), campos organizados para a prévia automática, fotos no D1 e links
+ * assinados com validade no e-mail.
  *
- * Configuração no Cloudflare Pages:
- *   MATERIAL_BUCKET  binding R2 de um bucket PRIVADO (sem URL pública)
- *   LINK_SECRET      segredo aleatório (32+ caracteres) para assinar os links
- *   RESEND_API_KEY, AVISO_EMAIL_DE, AVISO_EMAIL_PARA  (ver _lib/email.js)
- *   DB               opcional, mas necessário para ligar ao pedido
+ * "Material recebido" (resposta 201) só sai DEPOIS que o Resend aceitou o
+ * e-mail de aviso. Se o e-mail falhar, nada fica gravado e a cliente pode
+ * tentar de novo.
+ *
+ * Configuração no Cloudflare Pages: DB, LINK_SECRET, RESEND_API_KEY,
+ * AVISO_EMAIL_DE, AVISO_EMAIL_PARA (ver docs/configuracao.md).
  */
 
-import { json, erro, mesmaOrigem, EMAIL } from "../_lib/http.js";
+import { json, erro, mesmaOrigem, EMAIL, normalizarWhatsapp } from "../_lib/http.js";
 import { protocolo, linkAssinado } from "../_lib/seguranca.js";
 import { materialConfigurado } from "../_lib/config.js";
 import { enviarAviso } from "../_lib/email.js";
-import { pedidoComToken, agoraIso } from "../_lib/pedidos.js";
+import { pedidoComToken, agoraIso, ETAPA } from "../_lib/pedidos.js";
+import { formatoDaFoto, lerServicos, LIMITE_FOTO, MAX_FOTOS } from "../_lib/material.js";
 
-const LIMITE_FOTO = 4 * 1024 * 1024;
-const MAX_FOTOS = 5;
-const LIMITE_TOTAL = MAX_FOTOS * LIMITE_FOTO + 64 * 1024;
+const LIMITE_TOTAL = MAX_FOTOS * LIMITE_FOTO + 128 * 1024;
 const VALIDADE_LINK = 14 * 24 * 60 * 60 * 1000;
 
 function valor(form, nome, max) {
   const campo = form.get(nome);
   return typeof campo === "string" && campo.trim().length <= max ? campo.trim() : "";
-}
-
-/** Confere o formato pelos primeiros bytes (não confia na extensão). */
-async function formato(arquivo) {
-  const b = new Uint8Array(await arquivo.slice(0, 12).arrayBuffer());
-  const t = String.fromCharCode(...b);
-  if (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return ["jpg", "image/jpeg"];
-  if (b[0] === 0x89 && t.slice(1, 8) === "PNG\r\n\x1a\n") return ["png", "image/png"];
-  if (t.startsWith("RIFF") && t.slice(8, 12) === "WEBP") return ["webp", "image/webp"];
-  return null;
 }
 
 export async function onRequestGet({ env }) {
@@ -47,75 +37,116 @@ export async function onRequestPost({ request, env }) {
   if (!mesmaOrigem(request)) return erro("Origem inválida.", 403);
   const tamanho = Number(request.headers.get("Content-Length"));
   if (!Number.isFinite(tamanho) || tamanho <= 0 || tamanho > LIMITE_TOTAL) {
-    return erro("Envie até cinco fotos de até 4 MB cada.", 413);
+    return erro(`Envie até ${MAX_FOTOS} fotos. Se o erro continuar, envie menos fotos por vez.`, 413);
   }
 
   let form;
   try { form = await request.formData(); } catch { return erro("Não foi possível ler o formulário."); }
 
-  const negocio = valor(form, "negocio", 100);
+  const dados = {
+    negocio: valor(form, "negocio", 100),
+    apresentacao: valor(form, "apresentacao", 200),
+    servicos: lerServicos(valor(form, "servicos", 3000)),
+    endereco: valor(form, "endereco", 200),
+    horarios: valor(form, "horarios", 400),
+    instagram: valor(form, "instagram", 60).replace(/^@/, ""),
+    whatsapp: normalizarWhatsapp(valor(form, "whatsapp_negocio", 20)),
+    observacoes: valor(form, "detalhes", 2000)
+  };
   const email = valor(form, "contato", 150);
-  const detalhes = valor(form, "detalhes", 3000);
   const pedidoId = valor(form, "pedido", 20).toUpperCase();
   const token = valor(form, "t", 64);
-  const fotos = form.getAll("fotos").filter((f) => typeof f !== "string" && f && f.size > 0);
+  const arquivos = form.getAll("fotos").filter((f) => typeof f !== "string" && f && f.size > 0);
 
-  if (!negocio || !EMAIL.test(email) || !detalhes || form.get("autorizacao") !== "sim") {
-    return erro("Confira os dados e marque a autorização de envio.");
+  const campos = {};
+  if (!dados.negocio) campos.negocio = "Informe o nome do negócio.";
+  if (email && !EMAIL.test(email)) campos.contato = "Confira o e-mail.";
+  if (!dados.servicos.length) campos.servicos = "Informe pelo menos um serviço.";
+  if (form.get("whatsapp_negocio") && !dados.whatsapp) campos.whatsapp_negocio = "Confira o WhatsApp (com DDD).";
+  if (form.get("autorizacao") !== "sim") campos.autorizacao = "Confirme a autorização das fotos e informações.";
+  if (Object.keys(campos).length) return json({ error: "Confira os campos destacados.", campos }, 400);
+
+  if (arquivos.length > MAX_FOTOS) return erro(`Envie no máximo ${MAX_FOTOS} fotos.`);
+  const fotos = [];
+  for (const arq of arquivos) {
+    if (arq.size > LIMITE_FOTO) return erro("Uma das fotos ficou grande demais. Tente de novo ou envie outra foto.");
+    const bytes = new Uint8Array(await arq.arrayBuffer());
+    const tipo = formatoDaFoto(bytes);
+    if (!tipo) return erro("Use fotos JPG, PNG ou WebP.");
+    fotos.push({ bytes, tipo });
   }
-  if (fotos.length > MAX_FOTOS || fotos.some((f) => f.size > LIMITE_FOTO)) {
-    return erro("Envie até cinco fotos de até 4 MB cada.");
-  }
-  const formatos = await Promise.all(fotos.map(formato));
-  if (formatos.includes(null)) return erro("Use fotos JPG, PNG ou WebP.");
 
   // Ligação com o pedido: se veio número de pedido, o link precisa ser válido.
   let pedido = null;
   if (pedidoId) {
-    if (!env.DB) return erro("Não foi possível conferir o pedido agora. Tente de novo mais tarde.", 503);
     pedido = await pedidoComToken(env.DB, pedidoId, token);
     if (!pedido) return erro("Link do pedido inválido. Use o botão da página do seu pedido.", 403);
   }
 
   const proto = protocolo("BM");
-  const origem = new URL(request.url).origin;
-  const salvas = [];
+  const agora = agoraIso();
+  const chaves = fotos.map((_, i) => `${proto}/${i + 1}`);
+  const gravar = [
+    env.DB.prepare(
+      "INSERT INTO materiais (protocolo, pedido_id, criado_em, negocio, email, detalhes, fotos, dados) VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
+    ).bind(proto, pedido ? pedido.id : null, agora, dados.negocio, email || "", dados.observacoes, JSON.stringify(chaves), JSON.stringify(dados)),
+    ...fotos.map((f, i) => env.DB.prepare(
+      "INSERT INTO material_fotos (protocolo, n, tipo, bytes, criado_em) VALUES (?, ?, ?, ?, ?)"
+    ).bind(proto, i + 1, f.tipo, f.bytes, agora))
+  ];
+
   try {
-    for (const [i, foto] of fotos.entries()) {
-      const [ext, tipo] = formatos[i];
-      const chave = `material/${proto}/${i + 1}.${ext}`;
-      await env.MATERIAL_BUCKET.put(chave, foto.stream(), { httpMetadata: { contentType: tipo } });
-      salvas.push(chave);
-    }
-    if (env.DB) {
-      await env.DB.prepare(
-        "INSERT INTO materiais (protocolo, pedido_id, criado_em, negocio, email, detalhes, fotos) VALUES (?, ?, ?, ?, ?, ?, ?)"
-      ).bind(proto, pedido ? pedido.id : null, agoraIso(), negocio, email, detalhes, JSON.stringify(salvas)).run();
-    }
-    const links = await Promise.all(salvas.map((k) =>
-      linkAssinado(origem, "/api/material/foto", k, env.LINK_SECRET, VALIDADE_LINK)));
-    await enviarAviso(env, {
-      assunto: `Material recebido ${proto}${pedido ? " — pedido " + pedido.id : ""} — ${negocio}`,
-      responderPara: email,
-      texto: [
-        `Protocolo: ${proto}`,
-        `Pedido: ${pedido ? `${pedido.id} (${pedido.status})` : "não informado"}`,
-        `Negócio: ${negocio}`,
-        `E-mail da cliente: ${email}`,
-        "",
-        detalhes,
-        "",
-        links.length
-          ? "Fotos (links privados e assinados, valem 14 dias — baixe e guarde):\n" + links.join("\n")
-          : "Sem fotos."
-      ].join("\n")
-    });
+    await env.DB.batch(gravar);
   } catch (e) {
-    console.error("Falha no envio de material:", e && e.message);
-    if (salvas.length) await env.MATERIAL_BUCKET.delete(salvas).catch(() => {});
-    if (env.DB) await env.DB.prepare("DELETE FROM materiais WHERE protocolo = ?").bind(proto).run().catch(() => {});
-    return erro("Não foi possível enviar o material. Seus dados continuam no formulário. Tente novamente.", 502);
+    console.error("Falha ao gravar material:", e && e.message);
+    return erro("Não foi possível guardar o material. Tente de novo; se continuar, envie menos fotos.", 500);
   }
 
-  return json({ protocolo: proto, pedido: pedido ? pedido.id : null }, 201);
+  const origem = new URL(request.url).origin;
+  try {
+    const links = await Promise.all(chaves.map((k) =>
+      linkAssinado(origem, "/api/material/foto", k, env.LINK_SECRET, VALIDADE_LINK)));
+    await enviarAviso(env, {
+      assunto: `Material recebido ${proto}${pedido ? " — pedido " + pedido.id : ""} — ${dados.negocio}`,
+      responderPara: email || undefined,
+      texto: [
+        `Protocolo: ${proto}`,
+        `Pedido: ${pedido ? `${pedido.id} (${pedido.tipo === "cortesia" ? "cortesia" : pedido.status}) — modelo ${pedido.modelo || "não escolhido"}` : "não informado"}`,
+        `Negócio: ${dados.negocio}`,
+        `E-mail da cliente: ${email || "não informado"}`,
+        `WhatsApp do negócio: ${dados.whatsapp || "não informado"}`,
+        `Instagram: ${dados.instagram ? "@" + dados.instagram : "não informado"}`,
+        `Endereço: ${dados.endereco || "não informado"}`,
+        `Horários: ${dados.horarios || "não informado"}`,
+        dados.apresentacao ? `Apresentação: ${dados.apresentacao}` : "",
+        "",
+        "Serviços:",
+        ...dados.servicos.map((s) => `• ${s.nome}${s.detalhe ? " — " + s.detalhe : ""}`),
+        "",
+        dados.observacoes ? "Observações:\n" + dados.observacoes + "\n" : "",
+        links.length
+          ? "Fotos (links privados e assinados, valem 14 dias — baixe e guarde):\n" + links.join("\n")
+          : "Sem fotos.",
+        "",
+        "A cliente já pode ver a prévia automática na página do pedido."
+      ].filter((l) => l !== "").join("\n")
+    });
+  } catch (e) {
+    // Sem aviso confirmado, não dizemos "recebido": desfaz e pede nova tentativa.
+    console.error("Falha no aviso de material:", e && e.message);
+    await env.DB.batch([
+      env.DB.prepare("DELETE FROM material_fotos WHERE protocolo = ?").bind(proto),
+      env.DB.prepare("DELETE FROM materiais WHERE protocolo = ?").bind(proto)
+    ]).catch(() => {});
+    return erro("Não conseguimos confirmar o recebimento agora. Seus dados continuam no formulário. Tente novamente.", 502);
+  }
+
+  let etapa = null;
+  if (pedido) {
+    await env.DB.prepare("UPDATE pedidos SET etapa = ?, atualizado_em = ? WHERE id = ? AND etapa = ?")
+      .bind(ETAPA.MATERIAL_RECEBIDO, agoraIso(), pedido.id, ETAPA.MATERIAL_PENDENTE).run();
+    const atual = await env.DB.prepare("SELECT etapa FROM pedidos WHERE id = ?").bind(pedido.id).first();
+    etapa = atual && atual.etapa;
+  }
+  return json({ protocolo: proto, pedido: pedido ? pedido.id : null, etapa, fotos: chaves.length }, 201);
 }

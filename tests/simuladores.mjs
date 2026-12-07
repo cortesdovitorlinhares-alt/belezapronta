@@ -1,11 +1,14 @@
-// Simuladores do Cloudflare (D1, R2) e de serviços externos para os testes.
-// D1 roda sobre o SQLite embutido do Node, com o schema.sql real.
+// Simuladores do Cloudflare (D1, e R2 se precisar) e de serviços externos para os testes.
+// D1 roda sobre o SQLite embutido do Node, com as migrações reais (migrations/).
 
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { fileURLToPath } from "node:url";
 
-const SCHEMA = readFileSync(fileURLToPath(new URL("../schema.sql", import.meta.url)), "utf8");
+// Aplica as migrações na ordem, como no painel do Cloudflare
+const PASTA = fileURLToPath(new URL("../migrations/", import.meta.url));
+const MIGRACOES = readdirSync(PASTA).filter((f) => /^\d{4}_.+\.sql$/.test(f)).sort()
+  .map((f) => readFileSync(PASTA + f, "utf8"));
 
 class Stmt {
   constructor(db, sql, args = []) { this.db = db; this.sql = sql; this.args = args; }
@@ -23,7 +26,7 @@ class Stmt {
 
 export function criarD1() {
   const db = new DatabaseSync(":memory:");
-  db.exec(SCHEMA);
+  for (const sql of MIGRACOES) db.exec(sql);
   return {
     _sqlite: db,
     prepare(sql) { return new Stmt(db, sql); },
@@ -102,11 +105,11 @@ export function instalarFetchFalso(cenario = {}) {
 export function ambienteCompleto(extra = {}) {
   return {
     DB: criarD1(),
-    MATERIAL_BUCKET: criarR2(),
     RESEND_API_KEY: "re_teste",
     AVISO_EMAIL_DE: "BelezaPronta <onboarding@resend.dev>",
     AVISO_EMAIL_PARA: "dono@example.com",
     LINK_SECRET: "x".repeat(40),
+    ADMIN_TOKEN: "admin-teste-" + "a".repeat(20),
     ASAAS_API_KEY: "chave-teste",
     ASAAS_AMBIENTE: "sandbox",
     ASAAS_WEBHOOK_TOKEN: "t".repeat(40),

@@ -3,7 +3,7 @@
 // (inclusive a CSP) e executam as funções de /functions, simulando o
 // Cloudflare Pages:
 //   - "simples": funções sem configuração (como a produção antes do D1)
-//   - "completo": D1, R2, Asaas, Resend e RDAP simulados
+//   - "completo": D1, Asaas, Resend e RDAP simulados
 //
 // Pré-requisitos: npm install  (axe-core)  e Playwright com Chromium disponível
 //   (npm i -D playwright && npx playwright install chromium, se ainda não tiver).
@@ -35,54 +35,14 @@ function globalHeaders() {
   return out;
 }
 
-// Rotas de /functions (mesma estrutura do Cloudflare Pages)
-const ROTAS = [
-  [/^\/api\/status$/, "api/status.js"],
-  [/^\/api\/dominio$/, "api/dominio.js"],
-  [/^\/api\/pedidos$/, "api/pedidos/index.js"],
-  [/^\/api\/pedidos\/([^/]+)$/, "api/pedidos/[id].js", "id"],
-  [/^\/api\/asaas\/webhook$/, "api/asaas/webhook.js"],
-  [/^\/api\/material$/, "api/material.js"],
-  [/^\/api\/material\/foto$/, "api/material/foto.js"]
-];
-const modulos = {};
-async function funcao(arquivo) {
-  if (!modulos[arquivo]) modulos[arquivo] = await import(path.join(ROOT, "functions", arquivo));
-  return modulos[arquivo];
-}
-
-async function chamarFuncao(req, res, env, pathname) {
-  for (const [re, arquivo, param] of ROTAS) {
-    const m = pathname.match(re);
-    if (!m) continue;
-    const mod = await funcao(arquivo);
-    const nome = "onRequest" + req.method.charAt(0) + req.method.slice(1).toLowerCase();
-    const handler = mod[nome] || mod.onRequest;
-    if (!handler) { res.writeHead(405); res.end(); return true; }
-    const chunks = [];
-    for await (const c of req) chunks.push(c);
-    const body = chunks.length ? Buffer.concat(chunks) : undefined;
-    const request = new Request("http://" + req.headers.host + req.url, {
-      method: req.method, headers: req.headers, body: ["GET", "HEAD"].includes(req.method) ? undefined : body
-    });
-    const espera = [];
-    const resposta = await handler({ request, env, params: param ? { [param]: decodeURIComponent(m[1]) } : {}, waitUntil: (p) => espera.push(p) });
-    await Promise.all(espera);
-    const h = {};
-    resposta.headers.forEach((v, k) => { h[k] = v; });
-    res.writeHead(resposta.status, h);
-    res.end(Buffer.from(await resposta.arrayBuffer()));
-    return true;
-  }
-  return false;
-}
+let ROTEADOR = null;
 
 function startServer(env) {
   const headers = globalHeaders();
   const server = http.createServer(async (req, res) => {
     let p = decodeURIComponent(new URL(req.url, "http://x").pathname);
     if (p.startsWith("/api/")) {
-      try { if (await chamarFuncao(req, res, env, p)) return; }
+      try { if (await ROTEADOR.despachar(ROTEADOR.rotas, req, res, env)) return; }
       catch (e) { console.error(e); res.writeHead(500); res.end(String(e)); return; }
       res.writeHead(404); res.end(); return;
     }
@@ -112,7 +72,7 @@ function assert(cond, msg) { if (!cond) throw new Error(msg); }
 function localISO(d) { const p = (n) => String(n).padStart(2, "0"); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; }
 function nextWeekday(dow) { const d = new Date(); d.setDate(d.getDate() + 1); while (d.getDay() !== dow) d.setDate(d.getDate() + 1); return localISO(d); }
 
-const PAGES = ["/", "/contratar/", "/pedido/", "/enviar-material/", "/demos/manicure/", "/demos/lash-designer/", "/demos/salao/", "/404.html"];
+const PAGES = ["/", "/contratar/", "/pedido/", "/enviar-material/", "/convite/", "/previa/", "/admin/", "/demos/manicure/", "/demos/lash-designer/", "/demos/salao/", "/404.html"];
 const DEMOS = [
   { url: "/demos/manicure/", closed: [0, 1], business: "Studio Ana Unhas" },
   { url: "/demos/lash-designer/", closed: [0], business: "Maria Lash Studio" },
@@ -121,6 +81,8 @@ const DEMOS = [
 
 (async () => {
   const sim = await import(path.join(ROOT, "tests", "simuladores.mjs"));
+  const r = await import(path.join(ROOT, "scripts", "rotas.mjs"));
+  ROTEADOR = { rotas: r.carregarRotas(ROOT), despachar: r.despachar };
   const fake = sim.instalarFetchFalso({ rdap: { "ocupado.com.br": 200, "ocupado.com": 200, "duvida.com.br": "erro" } });
   const envCompleto = sim.ambienteCompleto();
   const server = await startServer({});
@@ -370,13 +332,13 @@ const DEMOS = [
     assert((await page.locator("[data-pedido-id]").textContent()) === pedido.id, "número do pedido ausente");
     await page.locator("#negocio").fill("Studio Piloto");
     await page.locator("#contato").fill("piloto@example.com");
-    await page.locator("#detalhes").fill("Serviços: alongamento R$ 120. Horários: seg a sex.");
+    await page.locator("#servicos").fill("Alongamento | R$ 120 | 2h");
     await page.locator("#fotos").setInputFiles({ name: "foto.jpg", mimeType: "image/jpeg", buffer: Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 16, 74, 70, 73, 70, 0, 1]) });
     await page.locator("#autorizacao").check();
     await page.locator("#material-form button[type=submit]").click();
-    await page.waitForFunction(() => /Protocolo BM-/.test(document.querySelector("#material-status").textContent));
+    await page.waitForFunction(() => /Material recebido! Protocolo BM-/.test(document.querySelector("#material-status").textContent));
     assert((await page.locator("#material-status").textContent()).includes(pedido.id), "protocolo sem o pedido");
-    assert(envCompleto.MATERIAL_BUCKET.objetos.size >= 1, "foto não foi guardada");
+    assert((await envCompleto.DB.prepare("SELECT COUNT(*) AS n FROM material_fotos").first()).n >= 1, "foto não foi guardada");
     await page.locator("#material-whatsapp").click();
     assert(/Protocolo: BM-/.test(await page.locator("#wa-dialog [data-wa-preview]").textContent()), "WhatsApp sem protocolo");
     assert(problems.length === 0, problems.join("\n"));
@@ -388,6 +350,122 @@ const DEMOS = [
     assert(await page.locator("#material-form").isHidden(), "formulário não deveria aparecer");
     assert(await page.locator("[data-indisponivel]").isVisible(), "botão do WhatsApp ausente");
     assert(problems.length === 0, problems.join("\n"));
+    await page.close();
+  });
+
+
+  console.log("Piloto — convite de cortesia (como no celular):");
+  let FOTO = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 16, 74, 70, 73, 70, 0, 1]);
+  try {
+    const sharp = require("sharp");
+    FOTO = await sharp({ create: { width: 2400, height: 1600, channels: 3, background: { r: 200, g: 120, b: 150 } } }).jpeg().toBuffer();
+  } catch (e) { /* sem sharp: usa um JPEG mínimo */ }
+  async function criarConvite(rotulo) {
+    const r = await fetch(baseC + "/api/admin/convites", { method: "POST",
+      headers: { Authorization: "Bearer " + envCompleto.ADMIN_TOKEN, "Content-Type": "application/json" }, body: JSON.stringify({ rotulo }) });
+    return (await r.json()).link.replace(/^https?:\/\/[^/]+/, "");
+  }
+  await test("piloto: convite → modelo → dados → fotos → prévia → aprovar → aguardando publicação → publicado", async () => {
+    const link = await criarConvite("Irmã — piloto");
+    const ctx = await browser.newContext({ ...devices["iPhone 13"] });
+    const problems = [];
+    const page = await ctx.newPage();
+    page.on("console", (m) => { if (m.type() === "error") problems.push("console: " + m.text()); });
+    page.on("pageerror", (e) => problems.push("pageerror: " + e.message));
+    const emailsAntes = fake.emails().length;
+
+    // 1. abrir o convite e escolher o modelo
+    await page.goto(baseC + link);
+    await page.waitForFunction(() => document.querySelector("[data-titulo]").textContent === "Você ganhou uma página profissional");
+    await page.locator("[data-enviar]").click();
+    assert((await page.locator("#modelo-erro").textContent()).length > 0, "deveria pedir o modelo");
+    await page.locator("label[for=modelo-lash]").click();
+    await page.locator("#nome").fill("Maria Irmã");
+    await page.locator("#negocio").fill("Maria Lash");
+    await page.locator("#whatsapp").fill("(85) 98888-7777");
+    await page.locator("[data-enviar]").click();
+
+    // 2. material com fotos
+    await page.waitForURL(/\/enviar-material\/\?pedido=BP-/);
+    await page.locator("#material-form").waitFor();
+    const id = new URL(page.url()).searchParams.get("pedido");
+    assert((await page.locator("#negocio").inputValue()) === "Maria Lash", "nome do negócio não veio do pedido");
+    await page.locator("#apresentacao").fill("Cílios naturais com hora marcada");
+    await page.locator("#servicos").fill("Volume brasileiro | R$ 150 | 2h\nManutenção | R$ 90 | 1h30\nDesign de sobrancelha - R$ 40");
+    await page.locator("#whatsapp_negocio").fill("85988887777");
+    await page.locator("#horarios").fill("Terça a sábado, 9h às 18h");
+    await page.locator("#instagram").fill("@marialash");
+    await page.locator("#fotos").setInputFiles([
+      { name: "a.jpg", mimeType: "image/jpeg", buffer: FOTO },
+      { name: "b.jpg", mimeType: "image/jpeg", buffer: FOTO }
+    ]);
+    await page.waitForFunction(() => /pronta\(s\)/.test(document.querySelector("[data-fotos-info]").textContent));
+    await page.locator("#autorizacao").check();
+    await page.locator("#material-form button[type=submit]").click();
+    await page.waitForFunction(() => /Material recebido! Protocolo BM-/.test(document.querySelector("#material-status").textContent));
+    const novos = fake.emails().slice(emailsAntes);
+    assert(novos.some((e) => /Convite usado/.test(e.subject)), "aviso de convite usado não enviado");
+    const aviso = novos.find((e) => /Material recebido BM-/.test(e.subject));
+    assert(aviso && aviso.subject.includes(id) && /Volume brasileiro/.test(aviso.text), "e-mail do material sem protocolo/pedido/serviços");
+    const tam = await envCompleto.DB.prepare("SELECT MAX(LENGTH(bytes)) AS t FROM material_fotos").first();
+    if (FOTO.length > 20000) assert(tam.t < FOTO.length, `foto não foi reduzida no celular (${tam.t} ≥ ${FOTO.length})`);
+
+    // 3. prévia com o modelo escolhido
+    await page.locator("[data-ver-previa]").click();
+    await page.waitForURL(/\/previa\/\?id=/);
+    await page.locator("[data-pagina]").waitFor();
+    assert(await page.evaluate(() => document.body.classList.contains("demo--lash")), "modelo lash não aplicado");
+    assert((await page.locator("[data-negocio]").textContent()) === "Maria Lash", "nome errado na prévia");
+    assert((await page.locator(".d-service").count()) === 3, "serviços não apareceram");
+    assert(/R\$ 150/.test(await page.locator(".d-service").first().textContent()), "preço não apareceu");
+    await page.waitForFunction(() => { const i = document.querySelector("[data-hero-img]"); return i.complete && i.naturalWidth > 100; });
+    await page.locator("[data-agendar]").first().click();
+    assert(/\(85\) 98888-7777/.test(await page.locator("[data-aviso-agendar]").textContent()), "aviso do WhatsApp da cliente ausente");
+
+    // 4. aprovar
+    await page.locator("[data-aprovar]").click();
+    await page.waitForFunction(() => /aguardando publicação/.test(document.querySelector("[data-barra-texto]").textContent));
+    assert(fake.emails().some((e) => /Prévia aprovada/.test(e.subject) && e.subject.includes(id)), "aviso de aprovação não enviado");
+
+    // 5. pedido mostra "Aguardando publicação"
+    await page.locator("[data-pedido-link]").click();
+    await page.waitForFunction(() => document.querySelector("[data-titulo]").textContent === "Aguardando publicação");
+    assert(/Cortesia/.test(await page.locator("[data-badge]").textContent()), "deveria indicar cortesia");
+    assert((await page.locator("[data-total]").textContent()).includes("R$ 0,00"), "cortesia deveria ser R$ 0");
+    assert(await page.locator("[data-dominio-nota]").isVisible(), "nota sobre domínio depois da aprovação ausente");
+
+    // 6. painel marca como publicado
+    const adm = await ctx.newPage();
+    await adm.goto(baseC + "/admin/");
+    await adm.locator("#senha").fill("errada-errada-errada");
+    await adm.locator("[data-login] button").click();
+    await adm.waitForFunction(() => /incorreta/.test(document.querySelector("[data-login-erro]").textContent));
+    await adm.locator("#senha").fill(envCompleto.ADMIN_TOKEN);
+    await adm.locator("[data-login] button").click();
+    await adm.locator("[data-painel]").waitFor();
+    await adm.locator(`#url-${id}`).fill("https://maria-lash.pages.dev/");
+    await adm.locator(`#url-${id} ~ button`).click();
+    await adm.waitForFunction(() => /Publicada/.test(document.querySelector("[data-pedidos]").textContent));
+    await page.reload();
+    await page.waitForFunction(() => document.querySelector("[data-titulo]").textContent === "Sua página está no ar");
+    assert((await page.locator("[data-publicada]").getAttribute("href")) === "https://maria-lash.pages.dev/", "link publicado errado");
+
+    // 7. convite não pode ser usado de novo (outro aparelho)
+    const outro = await (await browser.newContext({ ...devices["iPhone 13"] })).newPage();
+    await outro.goto(baseC + link);
+    await outro.waitForFunction(() => document.querySelector("[data-titulo]").textContent === "Este convite já foi usado");
+    assert(await outro.locator("form[data-convite]").isHidden(), "formulário não deveria aparecer");
+    // mesmo aparelho: volta ao pedido
+    await page.goto(baseC + link);
+    await page.waitForFunction(() => document.querySelector("[data-titulo]").textContent === "Este convite já foi usado");
+    assert(await page.locator("[data-meu-pedido]").isVisible(), "deveria oferecer voltar ao pedido");
+    assert(problems.length === 0, problems.join("\n"));
+    await ctx.close();
+  });
+  await test("piloto: link de convite inválido não mostra formulário", async () => {
+    const { page } = await open(mobile, "/convite/?c=" + "0".repeat(32), baseC);
+    await page.waitForFunction(() => document.querySelector("[data-titulo]").textContent === "Convite não encontrado");
+    assert(await page.locator("form[data-convite]").isHidden(), "formulário não deveria aparecer");
     await page.close();
   });
 

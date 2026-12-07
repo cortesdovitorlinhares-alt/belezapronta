@@ -40,7 +40,8 @@ O site só promete as formas de pagamento listadas em `formasPagamento` (hoje s�
 ## Servidor (Cloudflare Pages Functions)
 
 - Código em `functions/` (rotas em `functions/api/…`, utilitários em `functions/_lib/`).
-- Banco D1 (`schema.sql`), fotos no R2, e-mails pelo Resend, pagamentos pelo Asaas. Configuração em `docs/configuracao.md`.
+- Banco D1 (`migrations/`: **nunca edite uma migração já aplicada**; crie a próxima, `0003_…sql`), fotos no próprio D1, e-mails pelo Resend, pagamentos pelo Asaas. Configuração em `docs/configuracao.md`.
+- Painel `/admin/` protegido por `ADMIN_TOKEN` (cabeçalho `Authorization`). Convites de cortesia são de uso único, conferidos no servidor.
 - **Nunca** coloque chaves, tokens, e-mails pessoais ou CPF no repositório. Tudo isso vai em *Variables and Secrets* do Cloudflare.
 - Toda função que muda dados confere a origem (`mesmaOrigem`) ou um token.
 
@@ -48,9 +49,9 @@ O site só promete as formas de pagamento listadas em `formasPagamento` (hoje s�
 
 | Comando | O que faz |
 | --- | --- |
-| `npm test` | Validação estática (HTML, CSP, links, preços x catálogo, versões) + testes do servidor com D1/R2/Asaas simulados |
+| `npm test` | Validação estática (HTML, CSP, links, preços x catálogo, versões) + testes do servidor com D1/Asaas/Resend simulados |
 | `npm run test:e2e` | Navegador (Playwright): páginas em 320/390/1280 px, acessibilidade, contratação completa e simples, webhook, material, demos |
-| `npm run dev` | Site local com o servidor simulado em `http://localhost:8788` (nenhuma cobrança real) |
+| `npm run dev` | Site local com o servidor simulado em `http://localhost:8788` (nenhuma cobrança real). A senha do `/admin/` local aparece no terminal |
 
 ## Demos
 

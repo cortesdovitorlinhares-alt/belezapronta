@@ -1,16 +1,24 @@
 /*
- * Pedidos no banco D1 (binding "DB"). Estrutura em schema.sql.
+ * Pedidos no banco D1 (binding "DB"). Estrutura em migrations/.
  * Valores em centavos para não ter erro de arredondamento.
  */
 
 import { sha256, iguaisTempoConstante } from "./seguranca.js";
 
 export const STATUS = {
+  CORTESIA: "cortesia",
   AGUARDANDO: "aguardando_pagamento",
   PAGO: "pago",
   EXPIRADO: "expirado",
   CANCELADO: "cancelado",
   REEMBOLSADO: "reembolsado"
+};
+
+export const ETAPA = {
+  MATERIAL_PENDENTE: "material_pendente",
+  MATERIAL_RECEBIDO: "material_recebido",
+  APROVADO: "aprovado",
+  PUBLICADO: "publicado"
 };
 
 export function agoraIso() {
@@ -77,6 +85,13 @@ export function visaoPublica(p) {
     manutencao: Boolean(p.manutencao),
     modoPagamento: p.modo_pagamento,
     linkPagamento: p.status === STATUS.AGUARDANDO ? p.link_pagamento || null : null,
-    primeiroNome: String(p.nome || "").split(" ")[0]
+    primeiroNome: String(p.nome || "").split(" ")[0],
+    negocio: p.negocio,
+    tipo: p.tipo || "venda",
+    modelo: p.modelo || null,
+    etapa: p.etapa || ETAPA.MATERIAL_PENDENTE,
+    aprovadoEm: p.aprovado_em || null,
+    publicadoEm: p.publicado_em || null,
+    urlPublicada: p.url_publicada || null
   };
 }

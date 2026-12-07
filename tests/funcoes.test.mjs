@@ -1,4 +1,4 @@
-// Testes das funções do Cloudflare (backend) com D1/R2/Asaas/RDAP/Resend simulados.
+// Testes das funções do Cloudflare (backend) com D1/Asaas/RDAP/Resend simulados.
 // Uso: node --test tests/funcoes.test.mjs   (ou npm run test:api)
 
 import { test } from "node:test";
@@ -7,7 +7,14 @@ import { webcrypto } from "node:crypto";
 import { criarD1, ambienteCompleto, instalarFetchFalso, contexto, ORIGEM } from "./simuladores.mjs";
 import catalogo, { totalDoPedido, chaveDoPedido } from "../assets/data/catalogo.js";
 import * as pedidos from "../functions/api/pedidos/index.js";
-import * as pedidoGet from "../functions/api/pedidos/[id].js";
+import * as pedidoGet from "../functions/api/pedidos/[id]/index.js";
+import * as previaApi from "../functions/api/pedidos/[id]/previa.js";
+import * as aprovarApi from "../functions/api/pedidos/[id]/aprovar.js";
+import * as conviteGet from "../functions/api/convites/[codigo]/index.js";
+import * as resgatar from "../functions/api/convites/[codigo]/resgatar.js";
+import * as adminConvites from "../functions/api/admin/convites.js";
+import * as adminPedidos from "../functions/api/admin/pedidos/index.js";
+import * as adminPublicar from "../functions/api/admin/pedidos/[id]/publicar.js";
 import * as webhook from "../functions/api/asaas/webhook.js";
 import * as dominio from "../functions/api/dominio.js";
 import * as status from "../functions/api/status.js";
@@ -306,14 +313,19 @@ test("consulta de domínio: disponível, registrado, indeterminado e nome invál
 test("status: mostra só verdadeiro/falso, nunca os segredos", async () => {
   const { ctx } = contexto(ambienteCompleto(), { url: "/api/status" });
   const texto = await (await status.onRequestGet(ctx)).text();
-  assert.doesNotMatch(texto, /chave-teste|re_teste|xxxx|tttt/);
+  assert.doesNotMatch(texto, /chave-teste|re_teste|xxxx|tttt|admin-teste/);
   const vazio = await (await status.onRequestGet(contexto({}, { url: "/api/status" }).ctx)).json();
-  assert.deepEqual(vazio, { pedidos: false, asaasApi: false, asaasAmbiente: null, webhook: false, email: false, material: false });
+  assert.deepEqual(vazio, { pedidos: false, asaasApi: false, asaasAmbiente: null, webhook: false, email: false, material: false, admin: false });
 });
 
-// ---------- Material ----------
+// ---------- Material (fotos no D1) ----------
 
-const JPG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 0x10, 0x4a, 0x46, 0x49, 0x46, 0, 1]);
+const JPG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 0x10, 0x4a, 0x46, 0x49, 0x46, 0, 1, 7, 7, 7]);
+const BASE_MATERIAL = {
+  negocio: "Studio Ana", contato: "ana@example.com", apresentacao: "Unhas com carinho",
+  servicos: "Manicure | R$ 35 | 40 min\nEsmaltação em gel - R$ 70", endereco: "Rua X, 10", horarios: "Ter a sáb, 9h às 18h",
+  instagram: "@studioana", whatsapp_negocio: "(85) 98888-7777", autorizacao: "sim"
+};
 
 async function enviarMaterial(env, campos, fotos = [JPG]) {
   const form = new FormData();
@@ -329,56 +341,220 @@ async function enviarMaterial(env, campos, fotos = [JPG]) {
   return { status: r.status, dados: await r.json() };
 }
 
-test("material: ligado ao pedido, fotos no R2 e link assinado que expira", async () => {
+async function baixar(env, link) {
+  const url = new URL(link);
+  const { ctx } = contexto(env, { url: url.pathname + url.search });
+  return foto.onRequestGet(ctx);
+}
+
+test("material: ligado ao pedido, fotos no D1, serviços organizados e link assinado que expira", async () => {
   const env = ambienteCompleto();
   const fake = instalarFetchFalso();
   try {
     const p = await pedidoPago(env, fake);
-    const base = { negocio: "Studio Ana", contato: "ana@example.com", detalhes: "Serviços e preços", autorizacao: "sim" };
-
-    const semLink = await enviarMaterial(env, { ...base, pedido: p.pedido.id, t: novoToken() });
+    const semLink = await enviarMaterial(env, { ...BASE_MATERIAL, pedido: p.pedido.id, t: novoToken() });
     assert.equal(semLink.status, 403);
 
-    const ok = await enviarMaterial(env, { ...base, pedido: p.pedido.id, t: p.token });
+    const ok = await enviarMaterial(env, { ...BASE_MATERIAL, pedido: p.pedido.id, t: p.token });
     assert.equal(ok.status, 201, JSON.stringify(ok.dados));
     assert.match(ok.dados.protocolo, /^BM-[A-Z0-9]{8}$/);
-    assert.equal(ok.dados.pedido, p.pedido.id);
+    assert.equal(ok.dados.etapa, "material_recebido");
     const linha = await env.DB.prepare("SELECT * FROM materiais WHERE protocolo = ?").bind(ok.dados.protocolo).first();
     assert.equal(linha.pedido_id, p.pedido.id);
+    const dados = JSON.parse(linha.dados);
+    assert.deepEqual(dados.servicos, [{ nome: "Manicure", detalhe: "R$ 35 · 40 min" }, { nome: "Esmaltação em gel", detalhe: "R$ 70" }]);
+    assert.equal(dados.whatsapp, "85988887777");
+    assert.equal(dados.instagram, "studioana");
 
     const email = fake.emails().at(-1);
+    assert.match(email.subject, new RegExp(ok.dados.protocolo));
     const link = email.text.match(/https:\/\/\S+\/api\/material\/foto\?\S+/)[0];
-    const baixar = async (u) => {
-      const url = new URL(u);
-      const { ctx } = contexto(env, { url: url.pathname + url.search });
-      return foto.onRequestGet(ctx);
-    };
-    const r = await baixar(link);
+    const r = await baixar(env, link);
     assert.equal(r.status, 200);
     assert.equal(r.headers.get("Content-Type"), "image/jpeg");
-    // Assinatura adulterada ou vencida não abre
-    assert.equal((await baixar(link.replace(/sig=[a-f0-9]{4}/, "sig=0000"))).status, 404);
+    assert.deepEqual(new Uint8Array(await r.arrayBuffer()), JPG);
+    assert.equal((await baixar(env, link.replace(/sig=[a-f0-9]{4}/, "sig=0000"))).status, 404);
     const vencido = new URL(link);
     vencido.searchParams.set("exp", String(Date.now() - 1000));
-    assert.equal((await baixar(vencido.toString())).status, 404);
+    assert.equal((await baixar(env, vencido.toString())).status, 404);
   } finally { fake.restaurar(); }
 });
 
-test("material: arquivo que não é foto é recusado; falha no e-mail apaga as fotos", async () => {
+test("material: só diz 'recebido' depois do e-mail aceito; falha desfaz tudo", async () => {
   const env = ambienteCompleto();
   const fake = instalarFetchFalso({ resendFalha: true });
   try {
-    const base = { negocio: "Studio", contato: "a@example.com", detalhes: "x", autorizacao: "sim" };
-    assert.equal((await enviarMaterial(env, base, [new TextEncoder().encode("<script>")])).status, 400);
-    const falha = await enviarMaterial(env, base);
+    assert.equal((await enviarMaterial(env, BASE_MATERIAL, [new TextEncoder().encode("<script>")])).status, 400);
+    const falha = await enviarMaterial(env, BASE_MATERIAL);
     assert.equal(falha.status, 502);
-    assert.equal(env.MATERIAL_BUCKET.objetos.size, 0);
-    const n = await env.DB.prepare("SELECT COUNT(*) AS n FROM materiais").first();
-    assert.equal(n.n, 0);
+    for (const t of ["materiais", "material_fotos"]) {
+      const n = await env.DB.prepare(`SELECT COUNT(*) AS n FROM ${t}`).first();
+      assert.equal(n.n, 0, t + " deveria estar vazia");
+    }
+    const campos = await enviarMaterial(env, { ...BASE_MATERIAL, servicos: "", autorizacao: "" });
+    assert.equal(campos.status, 400);
+    assert.deepEqual(Object.keys(campos.dados.campos).sort(), ["autorizacao", "servicos"]);
   } finally { fake.restaurar(); }
 });
 
 test("material: indisponível sem configuração completa", async () => {
   const { ctx } = contexto({ DB: criarD1() }, { url: "/api/material" });
   assert.deepEqual(await (await material.onRequestGet(ctx)).json(), { ready: false });
+});
+
+// ---------- Convite de cortesia ----------
+
+const ADMIN = (env) => ({ Authorization: "Bearer " + env.ADMIN_TOKEN, "Content-Type": "application/json" });
+
+async function chamar(mod, metodo, env, { url, body, headers = {}, params = {} }) {
+  const { ctx, terminar } = contexto(env, { url, method: metodo, body: body ? JSON.stringify(body) : undefined, headers, params });
+  const r = await mod["onRequest" + metodo[0] + metodo.slice(1).toLowerCase()](ctx);
+  await terminar();
+  return { status: r.status, dados: await r.json() };
+}
+
+async function criarConvite(env, rotulo = "Irmã — piloto") {
+  const r = await chamar(adminConvites, "POST", env, { url: "/api/admin/convites", body: { rotulo }, headers: ADMIN(env) });
+  assert.equal(r.status, 201, JSON.stringify(r.dados));
+  return new URL(r.dados.link).searchParams.get("c");
+}
+
+async function usarConvite(env, codigo, extra = {}) {
+  return chamar(resgatar, "POST", env, {
+    url: `/api/convites/${codigo}/resgatar`, params: { codigo },
+    headers: { Origin: ORIGEM, "Content-Type": "application/json" },
+    body: { token: novoToken(), modelo: "lash", nome: "Irmã Teste", negocio: "Studio Irmã", whatsapp: "85988887777", ...extra }
+  });
+}
+
+test("painel: sem senha ou com senha errada não cria convite", async () => {
+  const env = ambienteCompleto();
+  assert.equal((await chamar(adminConvites, "POST", env, { url: "/api/admin/convites", body: { rotulo: "x" } })).status, 401);
+  assert.equal((await chamar(adminConvites, "POST", env, { url: "/api/admin/convites", body: { rotulo: "xx" }, headers: { Authorization: "Bearer errada" } })).status, 401);
+  const semToken = ambienteCompleto({ ADMIN_TOKEN: undefined });
+  assert.equal((await chamar(adminConvites, "POST", semToken, { url: "/api/admin/convites", body: { rotulo: "xx" }, headers: ADMIN(env) })).status, 503);
+});
+
+test("convite: uso único, pedido de cortesia sem cobrança e sem mexer nos preços", async () => {
+  const env = ambienteCompleto();
+  const fake = instalarFetchFalso();
+  try {
+    const codigo = await criarConvite(env);
+    const linha = await env.DB.prepare("SELECT * FROM convites").first();
+    assert.notEqual(linha.codigo_hash, codigo, "o código não pode ser gravado puro");
+    assert.equal((await chamar(conviteGet, "GET", env, { url: "/api/convites/" + codigo, params: { codigo } })).dados.valido, true);
+
+    const usado = await usarConvite(env, codigo);
+    assert.equal(usado.status, 201, JSON.stringify(usado.dados));
+    assert.equal(usado.dados.pedido.tipo, "cortesia");
+    assert.equal(usado.dados.pedido.status, "cortesia");
+    assert.equal(usado.dados.pedido.total, 0);
+    assert.equal(usado.dados.pedido.modelo, "lash");
+    assert.equal(usado.dados.pedido.etapa, "material_pendente");
+    assert.equal(fake.checkouts().length, 0, "cortesia não gera cobrança");
+    assert.ok(fake.emails().some((e) => /Convite usado/.test(e.subject)));
+
+    // Segundo uso (outra pessoa/aparelho) é recusado
+    const segundo = await usarConvite(env, codigo);
+    assert.equal(segundo.status, 409);
+    assert.equal((await chamar(conviteGet, "GET", env, { url: "/api/convites/" + codigo, params: { codigo } })).dados.motivo, "usado");
+    const n = await env.DB.prepare("SELECT COUNT(*) AS n FROM pedidos").first();
+    assert.equal(n.n, 1);
+    assert.equal(catalogo.plano.preco, 197, "preço público não muda");
+  } finally { fake.restaurar(); }
+});
+
+test("convite: mesmo aparelho repetindo recebe o mesmo pedido; usos simultâneos criam um só", async () => {
+  const env = ambienteCompleto();
+  const fake = instalarFetchFalso();
+  try {
+    const codigo = await criarConvite(env);
+    const token = novoToken();
+    const a = await usarConvite(env, codigo, { token });
+    const b = await usarConvite(env, codigo, { token });
+    assert.equal(b.status, 200);
+    assert.equal(a.dados.pedido.id, b.dados.pedido.id);
+
+    const outro = await criarConvite(env, "Outro");
+    const corrida = await Promise.all([usarConvite(env, outro), usarConvite(env, outro), usarConvite(env, outro)]);
+    assert.equal(corrida.filter((r) => r.status === 201).length, 1);
+    const n = await env.DB.prepare("SELECT COUNT(*) AS n FROM pedidos").first();
+    assert.equal(n.n, 2);
+  } finally { fake.restaurar(); }
+});
+
+test("convite: código inválido, inexistente ou vencido", async () => {
+  const env = ambienteCompleto();
+  const fake = instalarFetchFalso();
+  try {
+    assert.equal((await usarConvite(env, "abc")).status, 404);
+    assert.equal((await usarConvite(env, "0".repeat(32))).status, 404);
+    const codigo = await criarConvite(env);
+    await env.DB.prepare("UPDATE convites SET expira_em = ?").bind("2000-01-01T00:00:00.000Z").run();
+    assert.equal((await usarConvite(env, codigo)).status, 410);
+    const ruim = await usarConvite(env, await criarConvite(env), { modelo: "outro", whatsapp: "1" });
+    assert.equal(ruim.status, 400);
+    assert.deepEqual(Object.keys(ruim.dados.campos).sort(), ["modelo", "whatsapp"]);
+  } finally { fake.restaurar(); }
+});
+
+test("piloto completo: convite → material → prévia → aprovar → aguardando publicação → publicado", async () => {
+  const env = ambienteCompleto();
+  const fake = instalarFetchFalso();
+  try {
+    const usado = await usarConvite(env, await criarConvite(env));
+    const { id } = usado.dados.pedido;
+    const t = usado.dados.token;
+    const ver = () => chamar(pedidoGet, "GET", env, { url: `/api/pedidos/${id}?t=${t}`, params: { id } });
+    const previa = () => chamar(previaApi, "GET", env, { url: `/api/pedidos/${id}/previa?t=${t}`, params: { id } });
+    const aprovar = () => chamar(aprovarApi, "POST", env, { url: `/api/pedidos/${id}/aprovar`, params: { id }, body: { t }, headers: { Origin: ORIGEM, "Content-Type": "application/json" } });
+
+    assert.equal((await previa()).dados.semMaterial, true);
+    assert.equal((await aprovar()).status, 409, "não aprova sem material");
+
+    const mat = await enviarMaterial(env, { ...BASE_MATERIAL, pedido: id, t }, [JPG, JPG]);
+    assert.equal(mat.status, 201);
+    const pv = await previa();
+    assert.equal(pv.dados.pedido.modelo, "lash");
+    assert.equal(pv.dados.material.negocio, "Studio Ana");
+    assert.equal(pv.dados.material.servicos.length, 2);
+    assert.equal(pv.dados.fotos.length, 2);
+    assert.equal(pv.dados.material.observacoes, undefined, "observações internas não aparecem na prévia");
+    assert.equal((await baixar(env, pv.dados.fotos[0])).status, 200);
+    assert.equal((await ver()).dados.pedido.materiais, 1);
+
+    // Publicar antes da aprovação é recusado
+    const cedo = await chamar(adminPublicar, "POST", env, { url: `/api/admin/pedidos/${id}/publicar`, params: { id }, body: { url: "https://studio.pages.dev" }, headers: ADMIN(env) });
+    assert.equal(cedo.status, 409);
+
+    const ok = await aprovar();
+    assert.equal(ok.status, 200);
+    assert.equal(ok.dados.pedido.etapa, "aprovado");
+    assert.equal((await aprovar()).dados.jaAprovado, true, "aprovar de novo não muda nada");
+    assert.equal(fake.emails().filter((e) => /Prévia aprovada/.test(e.subject)).length, 1);
+
+    const lista = await chamar(adminPedidos, "GET", env, { url: "/api/admin/pedidos", headers: ADMIN(env) });
+    assert.equal(lista.dados.pedidos[0].etapa, "aprovado");
+    assert.equal(lista.dados.pedidos[0].materiais, 1);
+
+    assert.equal((await chamar(adminPublicar, "POST", env, { url: `/api/admin/pedidos/${id}/publicar`, params: { id }, body: { url: "http://x" }, headers: ADMIN(env) })).status, 400);
+    const pub = await chamar(adminPublicar, "POST", env, { url: `/api/admin/pedidos/${id}/publicar`, params: { id }, body: { url: "https://studio-irma.pages.dev/" }, headers: ADMIN(env) });
+    assert.equal(pub.status, 200);
+    const final = (await ver()).dados.pedido;
+    assert.equal(final.etapa, "publicado");
+    assert.equal(final.urlPublicada, "https://studio-irma.pages.dev/");
+  } finally { fake.restaurar(); }
+});
+
+test("venda: aprovação da prévia só depois do pagamento confirmado", async () => {
+  const env = ambienteCompleto();
+  const fake = instalarFetchFalso();
+  try {
+    const p = await pedidoPago(env, fake);
+    await enviarMaterial(env, { ...BASE_MATERIAL, pedido: p.pedido.id, t: p.token });
+    const aprovar = () => chamar(aprovarApi, "POST", env, { url: `/api/pedidos/${p.pedido.id}/aprovar`, params: { id: p.pedido.id }, body: { t: p.token }, headers: { Origin: ORIGEM, "Content-Type": "application/json" } });
+    assert.equal((await aprovar()).status, 409);
+    await enviarWebhook(env, { id: "evt_ap", event: "CHECKOUT_PAID", checkout: { id: "chk-1", externalReference: p.pedido.id } });
+    assert.equal((await aprovar()).status, 200);
+  } finally { fake.restaurar(); }
 });

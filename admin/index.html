@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Painel | BelezaPronta</title>
+  <meta name="description" content="Painel interno da BelezaPronta para convites de cortesia, pedidos, prévias e publicação. Acesso restrito.">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#4a1f3d">
+  <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/css/base.css?v=20261208e">
+  <link rel="stylesheet" href="/assets/css/site.css?v=20261208e">
+  <script src="/assets/js/admin.js?v=20261208e" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
+  <header class="site-header">
+    <div class="container site-header__inner">
+      <a class="brand" href="/" aria-label="BelezaPronta — página inicial">
+        <img class="brand__mark" src="/assets/img/favicon.svg" alt="" width="36" height="36">
+        <span class="brand__name">Beleza<em>Pronta</em></span>
+      </a>
+      <button type="button" class="btn btn-outline checkout-back" data-sair hidden>Sair</button>
+    </div>
+  </header>
+
+  <main id="conteudo" class="section checkout">
+    <div class="container order">
+      <span class="eyebrow">Painel</span>
+      <h1>Convites e pedidos</h1>
+
+      <form class="checkout__box" data-login>
+        <div class="field">
+          <label for="senha">Senha do painel</label>
+          <input type="password" id="senha" autocomplete="current-password" required>
+          <small>É o valor de ADMIN_TOKEN no Cloudflare. Fica guardada só nesta aba.</small>
+        </div>
+        <button type="submit" class="btn btn-primary">Entrar</button>
+        <p class="field__error" role="alert" data-login-erro></p>
+      </form>
+
+      <div data-painel hidden>
+        <form class="checkout__box" data-convite>
+          <h2 class="checkout__terms-title">Novo convite de cortesia</h2>
+          <div class="field">
+            <label for="rotulo">Para quem é</label>
+            <input id="rotulo" maxlength="60" placeholder="Irmã — piloto" required>
+          </div>
+          <button type="submit" class="btn btn-primary">Criar convite</button>
+          <div class="admin-link" data-convite-pronto hidden>
+            <p><strong>Link do convite (aparece só agora — copie e envie):</strong></p>
+            <p class="admin-link__url" data-convite-link></p>
+            <button type="button" class="btn btn-outline" data-copiar>Copiar link</button>
+            <a class="btn btn-whatsapp" href="#conteudo" data-enviar-whats>Enviar pelo WhatsApp</a>
+          </div>
+          <p class="field__error" role="alert" data-convite-erro></p>
+        </form>
+
+        <section class="checkout__box" aria-labelledby="pedidos-titulo">
+          <h2 class="checkout__terms-title" id="pedidos-titulo">Pedidos</h2>
+          <button type="button" class="btn btn-outline" data-atualizar>Atualizar</button>
+          <div class="admin-lista" data-pedidos role="status" aria-live="polite">Carregando…</div>
+        </section>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

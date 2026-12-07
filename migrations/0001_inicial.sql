@@ -1,6 +1,6 @@
--- BelezaPronta — estrutura do banco D1 (binding "DB").
--- Como aplicar: Cloudflare → Storage & Databases → D1 → seu banco → Console,
--- cole este arquivo inteiro e execute. Pode rodar de novo sem apagar dados.
+-- BelezaPronta — migração 1: pedidos, eventos do webhook e materiais.
+-- Como aplicar: Cloudflare → D1 → seu banco → Console. Cole este arquivo e
+-- execute. Depois faça o mesmo com 0002 (e as próximas), na ordem.
 
 CREATE TABLE IF NOT EXISTS pedidos (
   id                  TEXT PRIMARY KEY,          -- ex.: BP-7KQ2M9XA

@@ -1,28 +1,26 @@
-// GET /api/material/foto?k=...&exp=...&sig=... — baixa uma foto enviada pela
-// cliente. Só funciona com o link assinado que chega no seu e-mail, dentro da
-// validade. Para proteger ainda mais, coloque /api/material/foto atrás do
-// Cloudflare Access (ver docs/configuracao.md).
+// GET /api/material/foto?k=BM-XXXXXXXX/1&exp=...&sig=... — abre uma foto
+// enviada pela cliente. Só com link ASSINADO e dentro da validade (o e-mail
+// traz links de 14 dias; a prévia usa links de 1 hora).
 
 import { json, NO_STORE } from "../../_lib/http.js";
 import { conferirAssinatura } from "../../_lib/seguranca.js";
-
-const CHAVE = /^material\/BM-[A-Z0-9]{8}\/[1-5]\.(jpg|png|webp)$/;
+import { lerFoto } from "../../_lib/material.js";
 
 export async function onRequestGet({ request, env }) {
   const url = new URL(request.url);
   const chave = url.searchParams.get("k") || "";
-  const ok = CHAVE.test(chave) && env.MATERIAL_BUCKET &&
+  const ok = env.DB && /^BM-[A-Z0-9]{8}\/[1-9]$/.test(chave) &&
     await conferirAssinatura(env.LINK_SECRET, chave, url.searchParams.get("exp"), url.searchParams.get("sig"));
   if (!ok) return json({ error: "Link inválido ou expirado." }, 404);
 
-  const objeto = await env.MATERIAL_BUCKET.get(chave);
-  if (!objeto) return json({ error: "Foto não encontrada." }, 404);
-  const nome = chave.split("/").slice(1).join("-");
-  return new Response(objeto.body, {
+  const foto = await lerFoto(env.DB, chave);
+  if (!foto) return json({ error: "Foto não encontrada." }, 404);
+  const baixar = url.searchParams.get("baixar") === "1";
+  return new Response(foto.bytes, {
     headers: {
       ...NO_STORE,
-      "Content-Type": (objeto.httpMetadata && objeto.httpMetadata.contentType) || "application/octet-stream",
-      "Content-Disposition": `attachment; filename="${nome}"`,
+      "Content-Type": foto.tipo,
+      "Content-Disposition": `${baixar ? "attachment" : "inline"}; filename="${chave.replace("/", "-")}"`,
       "X-Robots-Tag": "noindex"
     }
   });

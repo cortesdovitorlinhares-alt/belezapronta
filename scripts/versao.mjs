@@ -22,15 +22,20 @@ function arquivos(dir, out = []) {
 
 const hoje = new Date().toISOString().slice(0, 10).replace(/-/g, "");
 const atual = (readFileSync(join(raiz, "index.html"), "utf8").match(/\?v=(\w+)"/) || [])[1] || "";
+function proxima(v) {
+  // 20261208 → 20261208a → 20261208b ...
+  const letra = v.slice(8);
+  return v.slice(0, 8) + (letra ? String.fromCharCode(letra.charCodeAt(0) + 1) : "a");
+}
 let nova = process.argv[2];
 if (!nova) {
-  // mesma data → próxima letra (20261208 → 20261208a → 20261208b ...)
-  if (atual.startsWith(hoje)) {
-    const letra = atual.slice(8);
-    nova = hoje + (letra ? String.fromCharCode(letra.charCodeAt(0) + 1) : "a");
-  } else {
-    nova = hoje;
-  }
+  // Nunca volta atrás (o fuso horário pode dar uma data "menor"):
+  // usa a data de hoje só se ela for maior que a versão atual.
+  nova = hoje > atual.slice(0, 8) ? hoje : proxima(atual);
+}
+if (nova === atual) {
+  console.error("A versão nova precisa ser diferente da atual (" + atual + ").");
+  process.exit(1);
 }
 if (!/^\w{4,20}$/.test(nova)) {
   console.error("Versão inválida:", nova);

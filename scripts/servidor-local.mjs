@@ -3,6 +3,7 @@
 // Nenhuma cobrança ou e-mail real acontece.
 //
 // Uso: npm run dev                → http://localhost:8788 (fluxo completo)
+//      Painel: http://localhost:8788/admin/ — senha: a do ADMIN_TOKEN abaixo
 //      npm run dev -- --simples   → sem banco (como a produção antes do D1)
 // Simular pagamento: npm run dev e, depois de criar um pedido, abra
 //      http://localhost:8788/_simular/pagar?id=BP-XXXXXXXX
@@ -12,6 +13,7 @@ import { readFileSync, existsSync, statSync } from "node:fs";
 import { join, dirname, extname, normalize } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { ambienteCompleto, instalarFetchFalso } from "../tests/simuladores.mjs";
+import { carregarRotas, despachar } from "./rotas.mjs";
 
 const raiz = join(dirname(fileURLToPath(import.meta.url)), "..");
 const simples = process.argv.includes("--simples");
@@ -21,37 +23,7 @@ const fake = instalarFetchFalso({ rdap: { "ocupado.com.br": 200, "ocupado.com": 
 
 const TIPOS = { ".html": "text/html; charset=utf-8", ".css": "text/css", ".js": "text/javascript", ".svg": "image/svg+xml",
   ".webp": "image/webp", ".jpg": "image/jpeg", ".png": "image/png", ".xml": "application/xml", ".txt": "text/plain" };
-const ROTAS = [
-  [/^\/api\/status$/, "api/status.js"],
-  [/^\/api\/dominio$/, "api/dominio.js"],
-  [/^\/api\/pedidos$/, "api/pedidos/index.js"],
-  [/^\/api\/pedidos\/([^/]+)$/, "api/pedidos/[id].js", "id"],
-  [/^\/api\/asaas\/webhook$/, "api/asaas/webhook.js"],
-  [/^\/api\/material$/, "api/material.js"],
-  [/^\/api\/material\/foto$/, "api/material/foto.js"]
-];
-
-async function api(req, res, caminho) {
-  for (const [re, arquivo, param] of ROTAS) {
-    const m = caminho.match(re);
-    if (!m) continue;
-    const mod = await import(pathToFileURL(join(raiz, "functions", arquivo)).href);
-    const handler = mod["onRequest" + req.method[0] + req.method.slice(1).toLowerCase()];
-    if (!handler) { res.writeHead(405); return res.end(); }
-    const partes = [];
-    for await (const c of req) partes.push(c);
-    const request = new Request(`http://${req.headers.host}${req.url}`, {
-      method: req.method, headers: req.headers,
-      body: ["GET", "HEAD"].includes(req.method) ? undefined : Buffer.concat(partes)
-    });
-    const espera = [];
-    const r = await handler({ request, env, params: param ? { [param]: decodeURIComponent(m[1]) } : {}, waitUntil: (p) => espera.push(p) });
-    await Promise.all(espera);
-    res.writeHead(r.status, Object.fromEntries(r.headers));
-    return res.end(Buffer.from(await r.arrayBuffer()));
-  }
-  res.writeHead(404); res.end();
-}
+const rotas = carregarRotas(raiz);
 
 http.createServer(async (req, res) => {
   const url = new URL(req.url, "http://x");
@@ -65,7 +37,10 @@ http.createServer(async (req, res) => {
       res.writeHead(200, { "Content-Type": "text/plain; charset=utf-8" });
       return res.end(`Webhook simulado: ${JSON.stringify(await r.json())}`);
     }
-    if (url.pathname.startsWith("/api/")) return await api(req, res, url.pathname);
+    if (url.pathname.startsWith("/api/")) {
+      if (!(await despachar(rotas, req, res, env))) { res.writeHead(404); res.end(); }
+      return;
+    }
     let caminho = decodeURIComponent(url.pathname);
     if (caminho.endsWith("/")) caminho += "index.html";
     const arquivo = join(raiz, normalize(caminho));
@@ -79,7 +54,10 @@ http.createServer(async (req, res) => {
   }
 }).listen(porta, () => {
   console.log(`BelezaPronta local (${simples ? "sem banco" : "backend simulado"}): http://localhost:${porta}`);
-  if (!simples) console.log("Simular pagamento confirmado: /_simular/pagar?id=BP-XXXXXXXX");
+  if (!simples) {
+    console.log("Simular pagamento confirmado: /_simular/pagar?id=BP-XXXXXXXX");
+    console.log("Painel /admin/ — senha local: " + env.ADMIN_TOKEN);
+  }
   console.log("E-mails simulados aparecem abaixo.");
   const enviados = fake.chamadas;
   setInterval(() => {

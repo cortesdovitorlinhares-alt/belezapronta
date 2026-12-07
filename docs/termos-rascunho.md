@@ -54,6 +54,11 @@
 9.1. A página fica hospedada na Cloudflare. Fazemos o possível para mantê-la no ar, mas não respondemos por falhas de terceiros (Cloudflare, Registro.br, WhatsApp, Asaas). **[REVISAR: limitação de responsabilidade.]**
 9.2. As informações publicadas (preços, horários, serviços) são de responsabilidade da cliente.
 
-## 10. Contato
+## 10. Cortesia (convites)
+10.1. Páginas criadas por convite de cortesia não têm cobrança e seguem as mesmas regras de material, autorização das fotos, prévia e aprovação.
+10.2. O domínio próprio não está incluído na cortesia; quando oferecido, é registrado no nome da cliente, só com a autorização dela. **[REVISAR: quem paga a renovação.]**
+10.3. O convite é pessoal e vale para um único pedido.
+
+## 11. Contato
 WhatsApp (85) 92101-4878, informando o número do pedido.
 **[REVISAR: foro, data de vigência, versão destes termos.]**

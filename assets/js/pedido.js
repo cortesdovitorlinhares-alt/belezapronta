@@ -75,21 +75,50 @@
     }
   };
 
+  var ETAPAS = {
+    material_pendente: { titulo: "Envie suas fotos e informações", texto: "Com o material, você já vê a prévia da sua página." },
+    material_recebido: { titulo: "Sua prévia está pronta", texto: "Veja a prévia. Se gostar, aprove; se quiser mudar algo, peça ajustes pelo WhatsApp ou envie o material de novo." },
+    aprovado: { titulo: "Aguardando publicação", texto: "Você aprovou a prévia. Agora vamos publicar a sua página e avisar pelo WhatsApp." },
+    publicado: { titulo: "Sua página está no ar", texto: "Pronto! Compartilhe o link no Instagram e no WhatsApp." }
+  };
+
+  function etapas(p) {
+    var lista = $("[data-etapas]");
+    lista.hidden = false;
+    // Passo atual de cada etapa (4 = tudo concluído)
+    var atualIdx = { material_pendente: 0, material_recebido: 1, aprovado: 3, publicado: 4 }[p.etapa] || 0;
+    var passos = { material: 0, previa: 1, aprovado: 2, publicado: 3 };
+    lista.querySelectorAll("[data-passo]").forEach(function (li) {
+      var idx = passos[li.getAttribute("data-passo")];
+      li.className = idx < atualIdx ? "is-feito" : idx === atualIdx ? "is-atual" : "";
+      if (idx === atualIdx) li.setAttribute("aria-current", "step"); else li.removeAttribute("aria-current");
+    });
+  }
+
+  function mostrarCortesia(p) {
+    var e = ETAPAS[p.etapa] || ETAPAS.material_pendente;
+    titulo.textContent = e.titulo;
+    badge.textContent = "Cortesia — sem cobrança";
+    badge.className = "order__badge is-ok";
+    texto.textContent = e.texto;
+    etapas(p);
+  }
+
   function mostrar(p) {
     atual = p;
+    if (p.tipo === "cortesia") { mostrarComum(p); mostrarCortesia(p); return; }
     var e = ESTADOS[p.status] || ESTADOS.aguardando_pagamento;
     titulo.textContent = e.titulo;
     badge.textContent = e.badge;
     badge.className = "order__badge " + e.classe;
-    $("[data-id]").textContent = p.id;
-    $("[data-total]").textContent = money(p.total);
-    $("[data-row-dominio]").hidden = !p.dominio;
-    if (p.dominio) {
-      var nomes = p.extensao === "ambos" ? p.dominio + ".com.br e " + p.dominio + ".com" : p.dominio + p.extensao;
-      $("[data-dominio]").textContent = nomes + (p.dominioStatus === "verificacao_solicitada" ? " (aguardando verificação)" : "");
-    }
 
+    mostrarComum(p);
     var t = e.texto;
+    if (p.status === "pago") {
+      etapas(p);
+      var et = ETAPAS[p.etapa];
+      if (et && p.etapa !== "material_pendente") { titulo.textContent = et.titulo; t = et.texto; }
+    }
     if (p.status === "aguardando_pagamento") {
       if (retorno === "sucesso") t += " Se você acabou de pagar, aguarde: a confirmação do Asaas pode levar alguns minutos (no cartão, às vezes passa por análise).";
       else if (p.linkPagamento) t += " Se ainda não pagou, use o botão abaixo.";
@@ -99,10 +128,36 @@
 
     pagar.hidden = !(p.status === "aguardando_pagamento" && p.linkPagamento && retorno !== "sucesso");
     if (!pagar.hidden) pagar.href = p.linkPagamento;
-    material.hidden = p.status === "expirado" || p.status === "cancelado" || p.status === "reembolsado";
-    material.href = "/enviar-material/?pedido=" + encodeURIComponent(p.id) + "&t=" + encodeURIComponent(token);
-    card.hidden = false;
+    if (p.status === "expirado" || p.status === "cancelado" || p.status === "reembolsado") {
+      material.hidden = true;
+      $("[data-ver-previa]").hidden = true;
+    }
     passos.hidden = p.status !== "pago" && p.status !== "aguardando_pagamento";
+  }
+
+  function mostrarComum(p) {
+    atual = p;
+    $("[data-id]").textContent = p.id;
+    $("[data-total]").textContent = p.tipo === "cortesia" ? "Cortesia (R$ 0,00)" : money(p.total);
+    $("[data-row-dominio]").hidden = !p.dominio;
+    if (p.dominio) {
+      var nomes = p.extensao === "ambos" ? p.dominio + ".com.br e " + p.dominio + ".com" : p.dominio + p.extensao;
+      $("[data-dominio]").textContent = nomes + (p.dominioStatus === "verificacao_solicitada" ? " (aguardando verificação)" : "");
+    }
+    var temPrevia = p.etapa === "material_recebido" || p.etapa === "aprovado" || p.etapa === "publicado";
+    var previa = $("[data-ver-previa]");
+    previa.hidden = !temPrevia || p.etapa === "publicado";
+    previa.href = "/previa/?id=" + encodeURIComponent(p.id) + "&t=" + encodeURIComponent(token);
+    material.hidden = p.etapa === "aprovado" || p.etapa === "publicado";
+    material.textContent = p.etapa === "material_pendente" ? "Enviar fotos e informações" : "Enviar o material de novo";
+    material.className = "btn btn-block " + (p.etapa === "material_pendente" ? "btn-primary" : "btn-outline");
+    material.href = "/enviar-material/?pedido=" + encodeURIComponent(p.id) + "&t=" + encodeURIComponent(token);
+    var pub = $("[data-publicada]");
+    pub.hidden = !(p.etapa === "publicado" && p.urlPublicada);
+    if (!pub.hidden) { pub.href = p.urlPublicada; pub.textContent = "Abrir minha página"; }
+    $("[data-dominio-nota]").hidden = p.tipo !== "cortesia" || p.etapa === "material_pendente";
+    passos.hidden = p.tipo === "cortesia";
+    card.hidden = false;
   }
 
   function consultar() {
