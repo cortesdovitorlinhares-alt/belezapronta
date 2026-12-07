@@ -4,9 +4,10 @@
 import { readFileSync, existsSync, readdirSync, statSync } from "node:fs";
 import { join, dirname, relative } from "node:path";
 import { fileURLToPath } from "node:url";
+import catalogo, { totalDoPedido, chaveDoPedido } from "../assets/data/catalogo.js";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const skip = new Set(["node_modules", ".git", "tests", "test-results", ".wrangler"]);
+const skip = new Set(["node_modules", ".git", "tests", "test-results", ".wrangler", "docs", "scripts"]);
 
 function walk(dir, out = []) {
   for (const name of readdirSync(dir)) {
@@ -128,6 +129,40 @@ check(/plan__value">197</.test(home), join(root, "index.html"), "preço do plano
 check(/plan__value">39</.test(home), join(root, "index.html"), "preço da manutenção (R$ 39) não encontrado");
 for (const demo of ["manicure", "lash-designer", "salao"]) {
   check(home.includes(`href="/demos/${demo}/"`), join(root, "index.html"), `link para a demo ${demo} ausente`);
+}
+
+// Catálogo único (assets/data/catalogo.js) x textos das páginas
+const real = (v) => "R$ " + v;
+const contratar = readFileSync(join(root, "contratar", "index.html"), "utf8");
+const fContratar = join(root, "contratar", "index.html");
+const fHome = join(root, "index.html");
+check(home.includes(`plan__value">${catalogo.plano.preco}<`), fHome, "preço do plano diferente do catálogo");
+check(home.includes(`plan__value">${catalogo.manutencao.preco}<`), fHome, "preço da manutenção diferente do catálogo");
+check(home.includes(`+ ${real(catalogo.dominio[".com.br"].preco)} <small>`), fHome, "preço do domínio diferente do catálogo");
+check(home.includes(`os dois por ${real(catalogo.dominio.ambos.preco)}`), fHome, "preço dos dois domínios diferente do catálogo");
+check(contratar.includes(`data-preco="plano">${real(catalogo.plano.preco)}<`), fContratar, "preço do plano diferente do catálogo");
+for (const [ext, item] of Object.entries(catalogo.dominio)) {
+  check(contratar.includes(`data-preco="dominio:${ext}">${real(item.preco)} no 1º ano<`), fContratar, `preço do domínio ${ext} diferente do catálogo`);
+}
+for (const [chave, ext] of [["plano", null], [".com.br", ".com.br"], ["ambos", "ambos"]]) {
+  check(contratar.includes(`data-preco="total:${chave}">${real(totalDoPedido(catalogo, ext))}<`), fContratar, `total ${chave} diferente do catálogo`);
+}
+for (const ext of [null, ".com.br", ".com", "ambos"]) {
+  const link = catalogo.links[chaveDoPedido(ext)];
+  check(link && /^https:\/\/www\.asaas\.com\/\w+\/c\/\w+$/.test(link.url), root, `link do Asaas ausente/inválido para ${ext}`);
+  check(link && link.valor === totalDoPedido(catalogo, ext), root, `link de ${ext} cobra ${link && link.valor}, total é ${totalDoPedido(catalogo, ext)}`);
+}
+check(catalogo.links.manutencao.valor === catalogo.manutencao.preco, root, "link da manutenção com valor diferente");
+// Só prometer Pix quando ele estiver ativo
+if (!catalogo.formasPagamento.includes("PIX")) {
+  for (const file of htmlFiles) {
+    const visivel = readFileSync(file, "utf8").replace(/<script[\s\S]*?<\/script>/g, "").replace(/<[^>]+>/g, " ");
+    check(!/\bPix\b/i.test(visivel), file, "a página promete Pix, mas o catálogo diz que o Pix não está ativo");
+  }
+}
+// A versão do catálogo importado pelo JS acompanha a das páginas
+for (const f of files.filter((f) => /assets\/js\/.+\.js$/.test(f))) {
+  for (const m of readFileSync(f, "utf8").matchAll(/import\("\/assets\/data\/[^"?]+\?v=(\w+)"\)/g)) assetVersions.add(m[1]);
 }
 
 const og = (home.match(/property="og:image" content="https:\/\/[^/]+(\/[^"]+)"/) || [])[1];

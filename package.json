@@ -5,10 +5,14 @@
   "description": "BelezaPronta — páginas digitais personalizadas para profissionais da beleza (site estático para Cloudflare Pages).",
   "scripts": {
     "start": "python3 -m http.server 8080",
-    "test": "node tests/validate.mjs",
-    "test:e2e": "node tests/e2e.cjs"
+    "test": "node tests/validate.mjs && node --test --test-reporter=dot tests/funcoes.test.mjs",
+    "test:api": "node --test --test-reporter=spec tests/funcoes.test.mjs",
+    "test:e2e": "node tests/e2e.cjs",
+    "versao": "node scripts/versao.mjs",
+    "dev": "node scripts/servidor-local.mjs"
   },
   "devDependencies": {
     "axe-core": "^4.10.0"
-  }
+  },
+  "type": "module"
 }

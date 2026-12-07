@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Enviar material do site | BelezaPronta</title>
+  <meta name="description" content="Envie as fotos e as informações do seu negócio para a criação do seu site profissional com a BelezaPronta.">
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/css/base.css?v=20261208b">
+  <link rel="stylesheet" href="/assets/css/site.css?v=20261208b">
+  <script src="/assets/js/whatsapp.js?v=20261208b" defer></script>
+  <script src="/assets/js/material.js?v=20261208b" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
+  <header class="site-header">
+    <div class="container site-header__inner">
+      <a class="brand" href="/" aria-label="BelezaPronta — página inicial">
+        <img class="brand__mark" src="/assets/img/favicon.svg" alt="" width="36" height="36">
+        <span class="brand__name">Beleza<em>Pronta</em></span>
+      </a>
+      <a class="btn btn-outline checkout-back" href="/pedido/" data-voltar-pedido>Meu pedido</a>
+    </div>
+  </header>
+  <main id="conteudo" class="section checkout">
+    <div class="container checkout__grid">
+      <div>
+        <span class="eyebrow">Material do site</span>
+        <h1 tabindex="-1" data-titulo>Envie o material do seu site</h1>
+        <p class="checkout__lead">Compartilhe os dados do seu negócio e as fotos que você quer mostrar na página. Só a equipe da BelezaPronta tem acesso.</p>
+        <p class="checkout__order" data-pedido-info hidden>Pedido <strong data-pedido-id></strong></p>
+
+        <form class="checkout__form" id="material-form" enctype="multipart/form-data" method="post" action="/api/material" novalidate hidden>
+          <input type="hidden" name="pedido" value="">
+          <input type="hidden" name="t" value="">
+          <fieldset class="checkout__box">
+            <legend>Seu negócio</legend>
+            <div class="field">
+              <label for="negocio">Nome do negócio</label>
+              <input id="negocio" name="negocio" autocomplete="organization" maxlength="100" required>
+            </div>
+            <div class="field">
+              <label for="contato">Seu e-mail</label>
+              <input id="contato" name="contato" type="email" autocomplete="email" maxlength="150" required>
+            </div>
+            <div class="field">
+              <label for="detalhes">O que seu site precisa mostrar?</label>
+              <textarea id="detalhes" name="detalhes" rows="7" maxlength="3000" required aria-describedby="detalhes-ajuda"></textarea>
+              <small id="detalhes-ajuda">Serviços com preço e duração, endereço, horários de atendimento, Instagram e o WhatsApp que pode aparecer no site.</small>
+            </div>
+            <div class="field">
+              <label for="fotos">Fotos (opcional)</label>
+              <input id="fotos" name="fotos" type="file" accept="image/jpeg,image/png,image/webp" multiple aria-describedby="fotos-ajuda">
+              <small id="fotos-ajuda">Até 5 fotos JPG, PNG ou WebP, de até 4 MB cada. Prefira fotos do seu trabalho, com boa luz.</small>
+            </div>
+            <label class="checkout__accept" for="autorizacao">
+              <input id="autorizacao" name="autorizacao" type="checkbox" value="sim" required>
+              Tenho autorização para usar estas fotos e informações no meu site (inclusive das pessoas que aparecem nelas).
+            </label>
+          </fieldset>
+          <button class="btn btn-primary btn-block" type="submit">Enviar material</button>
+        </form>
+
+        <p class="checkout__status-msg" id="material-status" role="status" aria-live="polite">Verificando se o formulário está disponível…</p>
+        <div class="checkout__card" data-sucesso hidden>
+          <p>Para avisar que enviou, toque no botão abaixo e depois em <strong>Enviar</strong> no WhatsApp.</p>
+          <a class="btn btn-whatsapp btn-block" href="#conteudo" id="material-whatsapp">Avisar pelo WhatsApp</a>
+        </div>
+        <a class="btn btn-whatsapp" href="#conteudo" data-indisponivel hidden>Enviar pelo WhatsApp</a>
+        <noscript><p>Ative o JavaScript para usar este formulário.</p></noscript>
+      </div>
+    </div>
+  </main>
+</body>
+</html>
