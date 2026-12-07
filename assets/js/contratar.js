@@ -143,7 +143,7 @@
     check(el.name, el.name.value.trim().length < 2 ? "Informe seu nome." : "");
     check(el.whatsapp, normalizeWhatsapp(el.whatsapp.value) ? "" : "Informe um WhatsApp com DDD, por exemplo (85) 99999-9999.");
     var mail = el.email.value.trim();
-    check(el.email, mail && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(mail) ? "Confira o e-mail." : "");
+    check(el.email, !mail ? "Informe seu e-mail: é por ele que você recebe o link do pedido." : (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(mail) ? "Confira o e-mail." : ""));
     check(el.business, el.business.value ? "" : "Escolha o seu tipo de trabalho.");
     check(el.accept, el.accept.checked ? "" : "Confirme que leu as condições.");
     return first;
@@ -363,7 +363,7 @@
   el.submit.disabled = true;
   update();
   Promise.all([
-    import("/assets/data/catalogo.js?v=20261209u"),
+    import("/assets/data/catalogo.js?v=20261209v"),
     fetchJson("/api/status", {}, 5000)
   ]).then(function (res) {
     catalogo = res[0].default;

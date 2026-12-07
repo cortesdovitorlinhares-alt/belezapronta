@@ -194,6 +194,8 @@ test("validações: origem, campos, WhatsApp, aceite e sem banco", async () => {
     const ruim = await criarPedido(env, corpoPedido({ nome: "", whatsapp: "123", aceite: false, email: "x@" }));
     assert.equal(ruim.status, 400);
     assert.deepEqual(Object.keys(ruim.dados.campos).sort(), ["aceite", "email", "nome", "whatsapp"]);
+    const semEmail = await criarPedido(env, corpoPedido({ email: "" }));
+    assert.match(semEmail.dados.campos.email, /Informe seu e-mail/);
     const semToken = await criarPedido(env, corpoPedido({ token: "abc" }));
     assert.equal(semToken.status, 400);
     const semBanco = await criarPedido({}, corpoPedido());
@@ -641,7 +643,7 @@ test("painel: marcar como pago manualmente libera a aprovação; exige senha e n
   const fake = instalarFetchFalso();
   try {
     const token = novoToken();
-    const { ctx } = contexto(env, { url: "/api/pedidos", method: "POST", body: JSON.stringify({ token, nome: "Cliente", negocio: "Manicure", whatsapp: "85988887777", aceite: true }), headers: { Origin: ORIGEM, "Content-Type": "application/json" } });
+    const { ctx } = contexto(env, { url: "/api/pedidos", method: "POST", body: JSON.stringify({ token, nome: "Cliente", negocio: "Manicure", whatsapp: "85988887777", email: "cliente@example.com", aceite: true }), headers: { Origin: ORIGEM, "Content-Type": "application/json" } });
     const criado = await (await pedidos.onRequestPost(ctx)).json();
     const id = criado.pedido.id;
     const chamar = async (senha) => {
