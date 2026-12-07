@@ -80,7 +80,7 @@
               <input type="checkbox" id="manutencao" name="manutencao" value="sim">
               <label for="manutencao">
                 <strong>Manutenção mensal</strong>
-                <span>Atualizações de preços, fotos e horários, suporte e renovação do domínio inclusa. Paga à parte, todo mês, a partir do 2º mês.</span>
+                <span>Atualizações de preços, fotos e horários, suporte e renovação do domínio inclusa. Assinatura no cartão, cobrada automaticamente todo mês. Sem fidelidade.</span>
               </label>
               <span class="option__price">R$ 39/mês</span>
             </div>
@@ -115,7 +115,7 @@
           <div class="checkout__total" aria-live="polite">
             <span>Total para pagar agora</span>
             <strong data-total>R$ 197,00</strong>
-            <small data-total-note hidden>A manutenção (R$ 39/mês) é cobrada à parte, a partir do 2º mês.</small>
+            <small data-total-note hidden>A manutenção (R$ 39/mês) é uma assinatura separada, no cartão. Você assina no próximo passo.</small>
           </div>
 
           <button type="submit" class="btn btn-primary btn-block">Gerar Pix</button>
@@ -142,6 +142,12 @@
           <div class="checkout__card" data-card hidden>
             <p><strong>Prefere cartão de crédito?</strong> Pague pela página segura do Asaas, nossa plataforma de pagamentos. Ela abre numa nova aba.</p>
             <a class="btn btn-outline btn-block" href="/contratar/" target="_blank" rel="noopener noreferrer">Pagar com cartão</a>
+          </div>
+
+          <div class="checkout__card" data-maint hidden>
+            <h3>Assinatura da manutenção</h3>
+            <p>R$ 39/mês no cartão de crédito, cobrado automaticamente no mesmo dia de cada mês. Cancele quando quiser pelo WhatsApp. Você pode assinar agora ou quando a sua página estiver no ar.</p>
+            <a class="btn btn-outline btn-block" href="https://www.asaas.com/000/c/dg7pzog5hynpdkhi" target="_blank" rel="noopener noreferrer">Assinar manutenção no cartão</a>
           </div>
 
           <h3>4. Envie o comprovante</h3>

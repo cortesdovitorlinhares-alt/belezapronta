@@ -186,6 +186,16 @@ const DEMOS = [
     await page.locator("label[for=manutencao]").click();
     assert((await page.locator("[data-total]").textContent()) === "R$ 347,00", "manutenção não deve entrar no Pix");
     assert(await page.locator("[data-total-note]").isVisible(), "aviso da manutenção ausente");
+    await page.locator("#nome").fill("Ana");
+    await page.locator("#negocio").selectOption({ index: 1 });
+    await page.locator("#nome-dominio").fill("anateste");
+    await page.locator("form[data-checkout] [type=submit]").click();
+    assert(await page.locator("[data-maint]").isVisible(), "botão de assinatura da manutenção ausente");
+    assert((await page.locator("[data-maint] a").getAttribute("href")).includes("asaas.com"), "link da assinatura ausente");
+    await page.locator("[data-edit-order]").click();
+    await page.locator("label[for=manutencao]").click();
+    await page.locator("form[data-checkout] [type=submit]").click();
+    assert(await page.locator("[data-maint]").isHidden(), "assinatura não deveria aparecer sem a manutenção marcada");
     await page.close();
   });
   await test("contratar: envio vazio mostra erros e não gera Pix", async () => {

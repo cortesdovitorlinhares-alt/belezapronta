@@ -123,7 +123,7 @@
       lines.push("• Domínio próprio: " + normalizeDomain(el.domainName.value) + ext() + " (" + money(PRICES.domain[ext()]) + ")");
     }
     lines.push("• Total pago no Pix: " + money(total()));
-    if (el.maintenance.checked) lines.push("• Quero a manutenção mensal (R$ 39/mês)");
+    if (el.maintenance.checked) lines.push("• Quero a manutenção mensal (R$ 39/mês, assinatura no cartão)");
     lines.push("", "• Nome: " + el.name.value.trim());
     lines.push("• Trabalho: " + el.business.value);
     var ig = el.instagram.value.trim();
@@ -170,6 +170,7 @@
     var card = pay.querySelector("[data-card]");
     card.hidden = !link;
     if (link) card.querySelector("a").href = link;
+    pay.querySelector("[data-maint]").hidden = !el.maintenance.checked;
 
     form.hidden = true;
     pay.hidden = false;
