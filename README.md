@@ -4,7 +4,17 @@ Páginas digitais personalizadas para profissionais da beleza no Brasil: manicur
 
 Este repositório contém a **primeira versão (MVP)** do site comercial e de três demonstrações funcionais. É um site **100% estático** (HTML, CSS e JavaScript puros): não usa frameworks, CDNs, fontes externas nem serviços pagos, e está pronto para o **Cloudflare Pages**.
 
-> **Situação atual:** o site **não foi publicado**. Os botões de WhatsApp estão em **modo demonstrativo**: mostram a mensagem que seria enviada em vez de abrir um número real.
+> **Situação atual:** o site comercial está publicado em `belezapronta.pages.dev` (branch `main`). O fluxo de pedidos com servidor (`/contratar/`, `/pedido/`, `/enviar-material/`) funciona em modo simples até o D1, o Asaas e o Resend serem configurados — ver [`docs/configuracao.md`](docs/configuracao.md).
+
+**Antes de mudar qualquer coisa, leia [`AGENTS.md`](AGENTS.md)** (regras de CSS/JS, cache, testes e publicação).
+
+| Documento | Para quê |
+| --- | --- |
+| [`AGENTS.md`](AGENTS.md) | Regras do código, cache, testes e como publicar |
+| [`docs/configuracao.md`](docs/configuracao.md) | Cloudflare (D1, R2, variáveis), Asaas (Pix, API, webhook), Resend |
+| [`docs/piloto.md`](docs/piloto.md) | Roteiro da primeira entrega real e rotina de operação |
+| [`docs/termos-rascunho.md`](docs/termos-rascunho.md) | Rascunho dos termos (precisa de revisão jurídica) |
+| [`docs/imagens.md`](docs/imagens.md) | Origem das imagens |
 
 ---
 
@@ -16,7 +26,13 @@ Este repositório contém a **primeira versão (MVP)** do site comercial e de tr
 | `demos/manicure/` | Demo "Studio Ana Unhas": manicure e nail designer |
 | `demos/lash-designer/` | Demo "Maria Lash Studio": lash designer (tema escuro) |
 | `demos/salao/` | Demo "Salão Bela Essência": salão com equipe e escolha de profissional |
-| `contratar/` | Página de contratação: pedido, Pix copia e cola e envio do comprovante no WhatsApp |
+| `contratar/` | Contratação: pedido com protocolo, consulta de domínio, pagamento no Asaas |
+| `pedido/` | Página do pedido: protocolo, situação do pagamento ("Pagamento confirmado" só depois do Asaas) e próximos passos |
+| `enviar-material/` | Envio de dados e fotos ligado ao pedido |
+| `assets/data/catalogo.js` | **Preços, links do Asaas e formas de pagamento** (fonte única) |
+| `functions/` | Servidor no Cloudflare: pedidos, consulta de domínio, webhook do Asaas, material |
+| `migrations/` | Estrutura do banco D1 (aplicar 0001, 0002… na ordem) |
+| `convite/`, `previa/`, `admin/` | Convite de cortesia, prévia automática com aprovação, painel interno |
 | `404.html` | Página de erro personalizada (o Cloudflare Pages a usa automaticamente) |
 | `assets/css/base.css` | Cores, tipografia, botões e modal do WhatsApp (compartilhado) |
 | `assets/css/site.css` | Estilos do site comercial |
@@ -43,12 +59,15 @@ As demos também têm `noindex` (meta tag e cabeçalho `X-Robots-Tag`) e estão 
 
 ## Rodar localmente
 
-Não há etapa de build. Sirva a pasta raiz com qualquer servidor estático:
+Não há etapa de build. Para ver o site **com o servidor simulado** (pedidos, domínio, pagamento e material, sem nenhuma cobrança ou e-mail real):
 
 ```bash
-python3 -m http.server 8080      # ou: npm start
-# abra http://localhost:8080
+npm run dev                      # http://localhost:8788 (precisa de Node 22+)
+npm run dev -- --simples         # como a produção antes de configurar o D1
+# simular pagamento confirmado: http://localhost:8788/_simular/pagar?id=BP-XXXXXXXX
 ```
+
+Só as páginas, sem servidor: `python3 -m http.server 8080` (ou `npm start`).
 
 > Abrir o `index.html` direto do disco (`file://`) não funciona bem, porque os caminhos são absolutos (`/assets/...`).
 
@@ -56,7 +75,7 @@ python3 -m http.server 8080      # ou: npm start
 
 ```bash
 npm install          # instala apenas o axe-core (gratuito, usado nos testes de acessibilidade)
-npm test             # validação estática, sem dependências
+npm test             # validação estática + testes do servidor (D1/Asaas/Resend simulados), sem dependências
 npm run test:e2e     # testes no navegador (exige Playwright com Chromium)
 ```
 
@@ -114,24 +133,7 @@ npx wrangler pages deploy . --project-name=belezapronta
 
 ## Atualizar CSS ou JS (cache)
 
-Todas as páginas carregam CSS e JS com uma versão no endereço, por exemplo `/assets/css/site.css?v=20261207`. **Sempre que mudar um arquivo de `/assets/css` ou `/assets/js`, troque essa versão em todas as páginas**, por exemplo pela data com uma letra (`20261208a`). Se a versão não mudar, quem já visitou o site pode continuar vendo os arquivos antigos. O `npm test` confere se todas as páginas usam a mesma versão.
-
-## Ativar o Pix (página /contratar/)
-
-A página `/contratar/` monta o pedido (plano, domínio próprio e manutenção), gera um **Pix copia e cola** com o valor exato e o número do pedido, e no final abre o WhatsApp com o resumo para a cliente anexar o comprovante.
-
-1. Em `assets/js/pix.js`, preencha:
-   ```js
-   var PIX_KEY = "sua-chave-pix";   // CPF/CNPJ só dígitos, e-mail, +55DDNNNNNNNNN ou chave aleatória
-   var PIX_NAME = "Nome do Recebedor"; // igual ao da conta, até 25 letras
-   var PIX_CITY = "Fortaleza";       // até 15 letras
-   ```
-2. Configure também o WhatsApp (seção abaixo), senão o botão "Enviar comprovante" fica em modo demonstração.
-3. Faça um Pix de teste de R$ 1 para conferir o nome que aparece no banco.
-
-Enquanto a chave estiver vazia, a página mostra um aviso e manda o pedido pelo WhatsApp sem o código. A chave Pix não é segredo. **Não existe confirmação automática:** confira o pagamento no extrato pelo número do pedido (aparece como identificador do Pix) antes de começar.
-
-Preços: estão em `PRICES` no `assets/js/contratar.js` e nos textos de `contratar/index.html` e `index.html`. Mude nos três lugares.
+Todas as páginas carregam CSS e JS com uma versão no endereço (`?v=20261208b`). **Mudou algo em `assets/css`, `assets/js` ou `assets/data`? Rode `npm run versao`**: ele troca a versão em todas as páginas de uma vez. O `npm test` reprova versões diferentes entre páginas. Detalhes em [`AGENTS.md`](AGENTS.md).
 
 ## Ativar o WhatsApp real
 

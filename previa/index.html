@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Prévia da sua página | BelezaPronta</title>
+  <meta name="description" content="Prévia da sua página profissional na BelezaPronta, montada com o modelo escolhido e o material enviado. Ainda não publicada.">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#4a1f3d">
+  <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/css/base.css?v=20261209u">
+  <link rel="stylesheet" href="/assets/css/demo.css?v=20261209u">
+  <link rel="stylesheet" href="/assets/css/site.css?v=20261209u">
+  <script src="/assets/js/whatsapp.js?v=20261209u" defer></script>
+  <script src="/assets/js/demo.js?v=20261209u" defer></script>
+  <script src="/assets/js/previa.js?v=20261209u" defer></script>
+</head>
+<body class="demo demo--manicure previa">
+  <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
+  <p class="demo-banner previa-banner" role="note"><strong>Prévia</strong> — ainda não publicada. Só quem tem o link do pedido vê esta página.</p>
+
+  <div class="container previa-msg" data-msg hidden>
+    <h2 class="previa-msg__titulo" data-msg-titulo>Carregando a prévia…</h2>
+    <p data-msg-texto></p>
+    <a class="btn btn-primary" href="/pedido/" data-msg-link>Voltar ao pedido</a>
+  </div>
+
+  <div data-pagina hidden>
+    <header class="d-header">
+      <div class="container d-header__inner">
+        <span class="d-logo" data-negocio-logo></span>
+        <a class="btn d-btn d-btn--sm" href="#contato" data-agendar>Agendar</a>
+      </div>
+    </header>
+
+    <main id="conteudo">
+      <section class="d-hero" aria-labelledby="titulo">
+        <div class="container d-hero__layout">
+          <div>
+            <p class="d-hero__kicker" data-kicker></p>
+            <h1 id="titulo" data-negocio></h1>
+            <p class="d-hero__intro" data-apresentacao></p>
+            <div class="d-hero__actions">
+              <a class="btn d-btn" href="#contato" data-agendar>Agendar pelo WhatsApp</a>
+              <a class="d-hero__prices" href="#servicos">Ver serviços e preços</a>
+            </div>
+          </div>
+          <figure class="d-hero__photo" data-hero-foto hidden>
+            <img src="/assets/img/favicon.svg" width="960" height="600" alt="Foto principal enviada para a página" data-hero-img>
+          </figure>
+        </div>
+      </section>
+
+      <section id="servicos" class="d-section" aria-labelledby="servicos-title">
+        <div class="container">
+          <div class="d-section__head">
+            <span class="eyebrow">Serviços</span>
+            <h2 id="servicos-title">Serviços e valores</h2>
+          </div>
+          <div class="d-services" data-servicos></div>
+        </div>
+      </section>
+
+      <section class="d-section d-section--alt" aria-labelledby="galeria-title" data-galeria-secao hidden>
+        <div class="container">
+          <div class="d-section__head">
+            <span class="eyebrow">Portfólio</span>
+            <h2 id="galeria-title">Trabalhos</h2>
+          </div>
+          <div class="previa-galeria" data-galeria></div>
+        </div>
+      </section>
+
+      <section id="contato" class="d-section" aria-labelledby="contato-title">
+        <div class="container d-booking">
+          <div>
+            <span class="eyebrow">Agendamento</span>
+            <h2 id="contato-title">Agende seu horário</h2>
+            <p>Escolha o serviço, o dia e o horário. A solicitação é enviada pelo WhatsApp e confirmada pela profissional.</p>
+            <ul class="d-info" data-info></ul>
+          </div>
+          <form class="d-form" id="agendar" data-booking data-manual novalidate hidden>
+            <div class="d-field">
+              <label for="nome">Seu nome</label>
+              <input id="nome" name="nome" type="text" autocomplete="name" maxlength="60" required aria-describedby="nome-erro">
+              <p id="nome-erro" class="d-error" aria-live="polite"></p>
+            </div>
+            <div class="d-field">
+              <label for="servico">Serviço</label>
+              <select id="servico" name="servico" required aria-describedby="servico-erro">
+                <option value="">Escolha um serviço</option>
+              </select>
+              <p id="servico-erro" class="d-error" aria-live="polite"></p>
+            </div>
+            <div class="d-row">
+              <div class="d-field">
+                <label for="data">Data</label>
+                <input id="data" name="data" type="date" required aria-describedby="data-dica data-erro">
+                <span id="data-dica" class="d-hint" data-agenda-dica></span>
+                <p id="data-erro" class="d-error" aria-live="polite"></p>
+              </div>
+              <div class="d-field">
+                <label for="horario" data-agenda-rotulo>Horário</label>
+                <select id="horario" name="horario" required aria-describedby="horario-erro"></select>
+                <p id="horario-erro" class="d-error" aria-live="polite"></p>
+              </div>
+            </div>
+            <div class="d-field">
+              <label for="observacao">Observação <span class="d-hint">(opcional)</span></label>
+              <textarea id="observacao" name="observacao" maxlength="300"></textarea>
+            </div>
+            <button type="submit" class="btn btn-whatsapp btn-block">Enviar pelo WhatsApp</button>
+            <p class="agenda-direto">Prefere falar direto? <a href="#contato" data-falar-direto>Chamar no WhatsApp</a></p>
+            <p class="previa-aviso" data-agenda-aviso role="status" aria-live="polite"></p>
+          </form>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <aside class="previa-barra" data-barra hidden aria-label="Aprovação da prévia">
+    <div class="container previa-barra__inner">
+      <p class="previa-barra__texto" data-barra-texto role="status" aria-live="polite">Gostou da sua página?</p>
+      <div class="previa-barra__acoes">
+        <button type="button" class="btn btn-primary" data-aprovar>Aprovar prévia</button>
+        <button type="button" class="btn btn-primary" data-publicar-alteracoes hidden>Publicar alterações</button>
+        <a class="btn btn-outline" href="/enviar-material/" data-trocar hidden>Trocar fotos ou textos</a>
+        <a class="btn btn-outline" href="#conteudo" data-ajustes>Pedir ajustes</a>
+        <a class="btn btn-outline" href="/pedido/" data-pedido-link>Meu pedido</a>
+      </div>
+    </div>
+  </aside>
+</body>
+</html>

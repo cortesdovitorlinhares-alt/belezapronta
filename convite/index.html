@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Seu convite | BelezaPronta</title>
+  <meta name="description" content="Convite de cortesia da BelezaPronta: escolha o modelo da sua página, envie seus dados e fotos e aprove a prévia.">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#4a1f3d">
+  <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/css/base.css?v=20261209u">
+  <link rel="stylesheet" href="/assets/css/site.css?v=20261209u">
+  <script src="/assets/js/convite.js?v=20261209u" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
+  <header class="site-header">
+    <div class="container site-header__inner">
+      <a class="brand" href="/" aria-label="BelezaPronta — página inicial">
+        <img class="brand__mark" src="/assets/img/favicon.svg" alt="" width="36" height="36">
+        <span class="brand__name">Beleza<em>Pronta</em></span>
+      </a>
+    </div>
+  </header>
+
+  <main id="conteudo" class="section checkout">
+    <div class="container order">
+      <span class="eyebrow">Convite de cortesia</span>
+      <h1 data-titulo tabindex="-1">Abrindo o seu convite…</h1>
+      <p class="checkout__lead" data-intro hidden>Sua página profissional é presente: <strong>sem cobrança</strong>. São 3 passos: escolher o modelo, enviar seus dados e fotos, e aprovar a prévia.</p>
+
+      <p class="order__text" data-erro hidden></p>
+      <a class="btn btn-primary" href="/pedido/" data-meu-pedido hidden>Abrir meu pedido</a>
+
+      <form class="checkout__form" data-convite novalidate hidden>
+        <fieldset class="checkout__box">
+          <legend>1. Escolha o modelo</legend>
+          <div class="modelos" role="radiogroup" aria-label="Modelo da página">
+            <div class="modelo">
+              <input type="radio" id="modelo-manicure" name="modelo" value="manicure">
+              <label for="modelo-manicure">
+                <img src="/assets/img/demo-manicure.webp" width="960" height="600" alt="" loading="lazy">
+                <strong>Manicure e nail designer</strong>
+                <span>Claro, tons de rosa</span>
+              </label>
+              <a href="/demos/manicure/" target="_blank" rel="noopener noreferrer">Ver exemplo</a>
+            </div>
+            <div class="modelo">
+              <input type="radio" id="modelo-lash" name="modelo" value="lash">
+              <label for="modelo-lash">
+                <img src="/assets/img/demo-lash.webp" width="960" height="600" alt="" loading="lazy">
+                <strong>Lash designer</strong>
+                <span>Escuro, dourado</span>
+              </label>
+              <a href="/demos/lash-designer/" target="_blank" rel="noopener noreferrer">Ver exemplo</a>
+            </div>
+            <div class="modelo">
+              <input type="radio" id="modelo-salao" name="modelo" value="salao">
+              <label for="modelo-salao">
+                <img src="/assets/img/demo-salao.webp" width="960" height="600" alt="" loading="lazy">
+                <strong>Salão com equipe</strong>
+                <span>Claro, tons de areia</span>
+              </label>
+              <a href="/demos/salao/" target="_blank" rel="noopener noreferrer">Ver exemplo</a>
+            </div>
+          </div>
+          <span class="field__error" id="modelo-erro" aria-live="polite"></span>
+        </fieldset>
+
+        <fieldset class="checkout__box">
+          <legend>2. Seus dados</legend>
+          <div class="field">
+            <label for="nome">Seu nome</label>
+            <input type="text" id="nome" name="nome" autocomplete="name" maxlength="80" aria-describedby="nome-erro" required>
+            <span class="field__error" id="nome-erro" aria-live="polite"></span>
+          </div>
+          <div class="field">
+            <label for="negocio">Nome do seu negócio (como vai aparecer na página)</label>
+            <input type="text" id="negocio" name="negocio" autocomplete="organization" maxlength="100" aria-describedby="negocio-erro" required>
+            <span class="field__error" id="negocio-erro" aria-live="polite"></span>
+          </div>
+          <div class="field">
+            <label for="whatsapp">Seu WhatsApp (com DDD)</label>
+            <input type="tel" id="whatsapp" name="whatsapp" autocomplete="tel-national" inputmode="tel" placeholder="(85) 99999-9999" maxlength="20" aria-describedby="whatsapp-erro" required>
+            <span class="field__error" id="whatsapp-erro" aria-live="polite"></span>
+          </div>
+          <div class="field">
+            <label for="email">E-mail <small>(opcional)</small></label>
+            <input type="email" id="email" name="email" autocomplete="email" maxlength="150" aria-describedby="email-erro">
+            <span class="field__error" id="email-erro" aria-live="polite"></span>
+          </div>
+        </fieldset>
+
+        <p class="checkout__hint">O link gratuito da página vem primeiro. Domínio próprio (seunome.com.br) só depois da sua aprovação, se você quiser.</p>
+        <p class="field__error checkout__form-error" role="alert" data-form-error></p>
+        <button type="submit" class="btn btn-primary btn-block" data-enviar>Continuar para fotos e informações</button>
+      </form>
+    </div>
+  </main>
+</body>
+</html>

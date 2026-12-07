@@ -108,6 +108,8 @@
   display: grid; grid-template-columns: 1fr auto; gap: .35rem 1rem; align-items: start;
   background: var(--d-surface); border: 1px solid var(--d-line); border-radius: var(--radius); padding: 1.25rem;
 }
+.d-service:has([data-book]) { cursor: pointer; }
+.d-service:has([data-book]):hover { border-color: var(--d-primary); }
 .d-section--alt .d-service { background: var(--d-bg); }
 .d-service h3 { font-size: 1.1rem; margin: 0; }
 .d-service__price { font-weight: 700; font-size: 1.1rem; white-space: nowrap; color: var(--d-text); }
@@ -145,7 +147,7 @@
 /* ---------- Agendamento ---------- */
 .d-booking { display: grid; gap: 2rem; }
 @media (min-width: 900px) { .d-booking { grid-template-columns: .9fr 1.1fr; align-items: start; } }
-.d-form { background: var(--d-surface); border: 1px solid var(--d-line); border-radius: var(--radius); padding: 1.5rem; display: grid; gap: 1rem; }
+.d-form { scroll-margin-top: 5rem; background: var(--d-surface); border: 1px solid var(--d-line); border-radius: var(--radius); padding: 1.5rem; display: grid; gap: 1rem; }
 .d-section--alt .d-form { background: var(--d-bg); }
 .d-field { display: grid; gap: .35rem; }
 .d-field label { font-weight: 600; font-size: .95rem; }

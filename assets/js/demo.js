@@ -13,8 +13,12 @@
 (function () {
   "use strict";
 
-  var form = document.querySelector("form[data-booking]");
-  if (!form) return;
+  // Também usado pelos sites das clientes (prévia e /s/<nome>): eles chamam
+  // window.BelezaAgenda.iniciar(form) depois de montar o formulário, com
+  // data-agenda-whatsapp (número da profissional) e data-modo="previa" quando é prévia.
+  function iniciar(form) {
+  if (!form || form.__agenda) return;
+  form.__agenda = true;
 
   var WEEKDAYS = ["domingo", "segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado"];
 
@@ -54,21 +58,55 @@
   fields.date.min = toISO(today());
   fields.date.max = toISO(max);
 
+  var nextDateHint = document.createElement("p");
+  nextDateHint.className = "d-hint";
+  nextDateHint.id = fields.date.id + "-proxima-data";
+  nextDateHint.setAttribute("aria-live", "polite");
+  nextDateHint.hidden = true;
+  fields.date.parentNode.appendChild(nextDateHint);
+  fields.date.setAttribute("aria-describedby",
+    ((fields.date.getAttribute("aria-describedby") || "") + " " + nextDateHint.id).trim());
+
+  function availableTimes(d, now) {
+    if (!d || closed.indexOf(d.getDay()) !== -1) return [];
+    var list = d.getDay() === 6 ? hoursSat : hoursWeek;
+    if (toISO(d) !== toISO(now)) return list;
+    var mins = now.getHours() * 60 + now.getMinutes();
+    var FIM = { "Manhã": 12 * 60, "Tarde": 18 * 60, "Noite": 22 * 60 };
+    return list.filter(function (h) {
+      if (FIM[h]) return FIM[h] > mins;
+      var periodo = /^(\d{2}):(\d{2})–(\d{2}):(\d{2})$/.exec(h);
+      if (periodo) return Number(periodo[3]) * 60 + Number(periodo[4]) > mins;
+      var p = h.split(":");
+      return Number(p[0]) * 60 + Number(p[1]) > mins;
+    });
+  }
+
+  function showNextDate(d, list, now) {
+    nextDateHint.hidden = true;
+    nextDateHint.textContent = "";
+    if (!d || list.length || d < today() || d > max) return;
+    var next = new Date(d.getTime());
+    next.setDate(next.getDate() + 1);
+    while (next <= max && !availableTimes(next, now).length) next.setDate(next.getDate() + 1);
+    var reason = closed.indexOf(d.getDay()) !== -1
+      ? "Não há atendimento neste dia."
+      : (toISO(d) === toISO(now) ? "Não há mais opções para hoje." : "Não há opções para esta data.");
+    if (next <= max) {
+      reason += " Próxima data para solicitar atendimento: " +
+        WEEKDAYS[next.getDay()] + ", " + pad(next.getDate()) + "/" + pad(next.getMonth() + 1) + ".";
+    } else {
+      reason += " Não há outra data com opções no período de agendamento.";
+    }
+    nextDateHint.textContent = reason;
+    nextDateHint.hidden = false;
+  }
+
   function fillTimes() {
     var d = parseISO(fields.date.value);
-    var list = [];
-    if (d && closed.indexOf(d.getDay()) === -1) {
-      list = d.getDay() === 6 ? hoursSat : hoursWeek;
-      // Hoje: esconde horários que já passaram
-      if (toISO(d) === toISO(today())) {
-        var now = new Date();
-        var mins = now.getHours() * 60 + now.getMinutes();
-        list = list.filter(function (h) {
-          var p = h.split(":");
-          return Number(p[0]) * 60 + Number(p[1]) > mins;
-        });
-      }
-    }
+    var now = new Date();
+    var list = availableTimes(d, now);
+    showNextDate(d, list, now);
     var previous = fields.time.value;
     fields.time.textContent = "";
     var placeholder = document.createElement("option");
@@ -144,14 +182,29 @@
 
   form.addEventListener("submit", function (e) {
     e.preventDefault();
+    fillTimes(); // Reconfere se o horário passou enquanto a página estava aberta.
     var invalid = validate();
     if (invalid) { invalid.focus(); return; }
+    var numero = form.getAttribute("data-agenda-whatsapp");
+    if (numero) {
+      var aviso = form.querySelector("[data-agenda-aviso]");
+      if (form.getAttribute("data-modo") === "previa") {
+        if (aviso) aviso.textContent = "Na página publicada, isto abre o WhatsApp da profissional com a mensagem: " + buildMessage();
+        return;
+      }
+      window.open("https://wa.me/55" + numero + "?text=" + encodeURIComponent(buildMessage()), "_blank", "noopener");
+      return;
+    }
     window.BelezaWhatsApp.open(buildMessage(), form.querySelector("[type=submit]"));
   });
 
-  // Botões "Agendar" na lista de serviços pré-selecionam o serviço
+  // O cartão e o botão Agendar selecionam o mesmo serviço.
   document.addEventListener("click", function (e) {
     var btn = e.target.closest ? e.target.closest("[data-book]") : null;
+    if (!btn && e.target.closest && !e.target.closest("a, button, input, select, textarea, label")) {
+      var card = e.target.closest(".d-service");
+      btn = card && card.querySelector("[data-book]");
+    }
     if (!btn) return;
     e.preventDefault();
     fields.service.value = btn.getAttribute("data-book");
@@ -161,4 +214,9 @@
   });
 
   fillTimes();
+  }
+
+  window.BelezaAgenda = { iniciar: iniciar };
+  var demo = document.querySelector("form[data-booking]:not([data-manual])");
+  if (demo) iniciar(demo);
 })();

@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Seu pedido | BelezaPronta</title>
+  <meta name="description" content="Acompanhe o seu pedido na BelezaPronta: situação do pagamento, protocolo e próximos passos para a criação da sua página.">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#4a1f3d">
+  <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/css/base.css?v=20261209u">
+  <link rel="stylesheet" href="/assets/css/site.css?v=20261209u">
+  <script src="/assets/js/whatsapp.js?v=20261209u" defer></script>
+  <script src="/assets/js/pedido.js?v=20261209u" defer></script>
+  <script src="/assets/js/main.js?v=20261209u" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
+
+  <header class="site-header">
+    <div class="container site-header__inner">
+      <a class="brand" href="/" aria-label="BelezaPronta — página inicial">
+        <img class="brand__mark" src="/assets/img/favicon.svg" alt="" width="36" height="36">
+        <span class="brand__name">Beleza<em>Pronta</em></span>
+      </a>
+    </div>
+  </header>
+
+  <main id="conteudo" class="section checkout">
+    <div class="container order">
+      <span class="eyebrow">Seu pedido</span>
+      <h1 data-titulo tabindex="-1">Consultando o seu pedido…</h1>
+
+      <div class="order__card" data-card hidden>
+        <p class="order__badge" data-badge></p>
+        <dl class="order__data">
+          <div><dt>Protocolo</dt><dd data-id></dd></div>
+          <div><dt>Total</dt><dd data-total></dd></div>
+          <div data-row-dominio hidden><dt>Domínio</dt><dd data-dominio></dd></div>
+        </dl>
+        <p class="order__text" data-texto role="status" aria-live="polite"></p>
+        <ol class="etapas" data-etapas hidden aria-label="Etapas do pedido">
+          <li data-passo="material">Fotos e informações</li>
+          <li data-passo="previa">Prévia</li>
+          <li data-passo="aprovado">Aprovação</li>
+          <li data-passo="publicado">Publicação</li>
+        </ol>
+        <a class="btn btn-primary btn-block" href="/contratar/" data-pagar hidden>Ir para o pagamento</a>
+        <a class="btn btn-primary btn-block" href="/previa/" data-ver-previa hidden>Ver a prévia da minha página</a>
+        <a class="btn btn-primary btn-block" href="/" data-publicada hidden target="_blank" rel="noopener noreferrer">Abrir minha página</a>
+        <a class="btn btn-outline btn-block" href="/enviar-material/" data-material hidden>Enviar fotos e informações do site</a>
+        <p class="order__text order__dominio" data-dominio-nota hidden>Domínio próprio (seunome.com.br): fica para depois da publicação. Só registramos com a sua autorização, no seu nome.</p>
+        <a class="btn btn-outline btn-block" href="#conteudo" data-guardar-link target="_blank" rel="noopener noreferrer" hidden>Guardar este link no meu WhatsApp</a>
+        <a class="btn btn-outline btn-block" href="#conteudo" data-whatsapp-pedido>Falar no WhatsApp</a>
+      </div>
+
+      <p class="order__text" data-erro hidden></p>
+      <a class="btn btn-primary" href="/entrar/" data-entrar-link hidden>Receber link de acesso no e-mail</a>
+      <a class="btn btn-outline" href="/contratar/" data-novo hidden>Fazer um pedido</a>
+
+      <div class="checkout__next order__next" data-passos hidden>
+        <h2>Próximos passos</h2>
+        <ol>
+          <li><strong>Confirmação do pagamento</strong> pelo Asaas. Esta página atualiza sozinha.</li>
+          <li><strong>Envio do material:</strong> fotos autorizadas, serviços, preços, endereço e horários.</li>
+          <li><strong>Prévia na hora</strong>, assim que você envia o material. A aprovação é liberada com o pagamento confirmado.</li>
+          <li><strong>Aprovação e publicação.</strong> Se pediu domínio, ele é registrado no seu nome e ligado à página.</li>
+        </ol>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p class="site-footer__bottom">© <span data-year>2026</span> BelezaPronta.</p>
+    </div>
+  </footer>
+</body>
+</html>

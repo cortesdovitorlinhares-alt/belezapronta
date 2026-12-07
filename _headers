@@ -22,3 +22,15 @@
 # Demonstrações não devem ser indexadas (dados fictícios)
 /demos/*
   X-Robots-Tag: noindex
+
+# Páginas privadas (convite, pedido, prévia, material, painel): fora do Google
+/admin/*
+  X-Robots-Tag: noindex, nofollow
+/convite/*
+  X-Robots-Tag: noindex, nofollow
+/pedido/*
+  X-Robots-Tag: noindex, nofollow
+/previa/*
+  X-Robots-Tag: noindex, nofollow
+/enviar-material/*
+  X-Robots-Tag: noindex, nofollow

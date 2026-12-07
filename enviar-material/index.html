@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Enviar material do site | BelezaPronta</title>
+  <meta name="description" content="Envie as fotos e as informações do seu negócio para a criação do seu site profissional com a BelezaPronta.">
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/css/base.css?v=20261209u">
+  <link rel="stylesheet" href="/assets/css/site.css?v=20261209u">
+  <script src="/assets/js/whatsapp.js?v=20261209u" defer></script>
+  <script src="/assets/js/material.js?v=20261209u" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
+  <header class="site-header">
+    <div class="container site-header__inner">
+      <a class="brand" href="/" aria-label="BelezaPronta — página inicial">
+        <img class="brand__mark" src="/assets/img/favicon.svg" alt="" width="36" height="36">
+        <span class="brand__name">Beleza<em>Pronta</em></span>
+      </a>
+      <a class="btn btn-outline checkout-back" href="/pedido/" data-voltar-pedido>Meu pedido</a>
+    </div>
+  </header>
+  <main id="conteudo" class="section checkout">
+    <div class="container order">
+      <span class="eyebrow">Fotos e informações</span>
+      <h1 tabindex="-1" data-titulo>Monte a sua página</h1>
+      <p class="checkout__lead">Preencha o que você quer mostrar. Assim que enviar, você já vê a <strong>prévia</strong> da sua página. Só a equipe da BelezaPronta tem acesso às fotos antes da publicação.</p>
+      <p class="checkout__order" data-pedido-info hidden>Pedido <strong data-pedido-id></strong></p>
+
+      <form class="checkout__form" id="material-form" enctype="multipart/form-data" method="post" action="/api/material" novalidate hidden>
+        <input type="hidden" name="pedido" value="">
+        <input type="hidden" name="t" value="">
+        <fieldset class="checkout__box">
+          <legend>Seu negócio</legend>
+          <div class="field">
+            <label for="negocio">Nome do negócio</label>
+            <input id="negocio" name="negocio" autocomplete="organization" maxlength="100" aria-describedby="negocio-erro" required>
+            <span class="field__error" id="negocio-erro" aria-live="polite"></span>
+          </div>
+          <div class="field">
+            <label for="apresentacao">Frase de apresentação <small>(opcional)</small></label>
+            <input id="apresentacao" name="apresentacao" maxlength="200" placeholder="Ex.: Cílios naturais e duradouros, com hora marcada">
+          </div>
+          <div class="field servicos-editor" data-servicos-editor hidden>
+            <p class="field__label" id="servicos-titulo">Serviços e preços</p>
+            <ul class="servicos-lista" data-servicos-lista aria-labelledby="servicos-titulo"></ul>
+            <button type="button" class="btn btn-outline" data-servico-adicionar>+ Adicionar serviço</button>
+            <span class="field__error" id="servicos-editor-erro" aria-live="polite"></span>
+          </div>
+          <div class="field" data-servicos-texto>
+            <label for="servicos">Serviços e preços (um por linha)</label>
+            <textarea id="servicos" name="servicos" rows="6" maxlength="3000" aria-describedby="servicos-ajuda servicos-erro" required placeholder="Volume brasileiro | R$ 150 | 2h&#10;Manutenção | R$ 90 | 1h30"></textarea>
+            <small id="servicos-ajuda">Use "|" para separar nome, preço e duração. Ex.: <em>Volume brasileiro | R$ 150 | 2h</em></small>
+            <span class="field__error" id="servicos-erro" aria-live="polite"></span>
+          </div>
+          <div class="field">
+            <label for="whatsapp_negocio">WhatsApp de atendimento (aparece na página)</label>
+            <input id="whatsapp_negocio" name="whatsapp_negocio" type="tel" inputmode="tel" autocomplete="tel-national" maxlength="20" placeholder="(85) 99999-9999" aria-describedby="whatsapp_negocio-erro">
+            <span class="field__error" id="whatsapp_negocio-erro" aria-live="polite"></span>
+          </div>
+          <div class="field">
+            <label for="endereco">Endereço ou bairro <small>(opcional)</small></label>
+            <input id="endereco" name="endereco" maxlength="200" autocomplete="street-address">
+          </div>
+          <fieldset class="field agenda-campos">
+            <legend>Dias de atendimento <small>(para o agendamento no site)</small></legend>
+            <div class="agenda-dias">
+              <label><input type="checkbox" name="agenda_dias" value="1"> Seg</label>
+              <label><input type="checkbox" name="agenda_dias" value="2" checked> Ter</label>
+              <label><input type="checkbox" name="agenda_dias" value="3" checked> Qua</label>
+              <label><input type="checkbox" name="agenda_dias" value="4" checked> Qui</label>
+              <label><input type="checkbox" name="agenda_dias" value="5" checked> Sex</label>
+              <label><input type="checkbox" name="agenda_dias" value="6" checked> Sáb</label>
+              <label><input type="checkbox" name="agenda_dias" value="0"> Dom</label>
+            </div>
+            <div class="agenda-horas">
+              <label>Abre <input type="time" name="agenda_abre" value="09:00" step="1800"></label>
+              <label>Fecha <input type="time" name="agenda_fecha" value="18:00" step="1800"></label>
+            </div>
+            <small>No site, a cliente escolhe um desses dias e um horário de hora em hora, e a mensagem chega no seu WhatsApp.</small>
+          </fieldset>
+          <div class="field">
+            <label for="horarios">Horários de atendimento <small>(opcional)</small></label>
+            <input id="horarios" name="horarios" maxlength="400" placeholder="Ex.: Terça a sábado, 9h às 18h">
+          </div>
+          <div class="field">
+            <label for="instagram">Instagram <small>(opcional)</small></label>
+            <input id="instagram" name="instagram" maxlength="60" autocapitalize="none" spellcheck="false" placeholder="@seuperfil">
+          </div>
+          <div class="field">
+            <label for="contato">Seu e-mail <small>(opcional)</small></label>
+            <input id="contato" name="contato" type="email" autocomplete="email" maxlength="150" aria-describedby="contato-erro">
+            <span class="field__error" id="contato-erro" aria-live="polite"></span>
+          </div>
+        </fieldset>
+
+        <fieldset class="checkout__box">
+          <legend>Fotos</legend>
+          <div class="field" data-fotos-atuais-bloco hidden>
+            <p class="field__label">Fotos que já estão na sua página</p>
+            <ul class="fotos-atuais" data-fotos-atuais></ul>
+            <small>Toque em <strong>Remover</strong> só na foto que quer tirar. As outras continuam.</small>
+          </div>
+          <div class="field">
+            <label for="fotos" data-fotos-label>Fotos do seu trabalho (até 12)</label>
+            <input id="fotos" name="fotos" type="file" accept="image/*" multiple aria-describedby="fotos-ajuda">
+            <small id="fotos-ajuda">A primeira foto vai no topo da página. As fotos são reduzidas no seu celular antes do envio (fica mais rápido).</small>
+            <p class="checkout__hint" data-fotos-info role="status" aria-live="polite"></p>
+          </div>
+          <div class="field">
+            <label for="detalhes">Observações para a equipe <small>(opcional, não aparecem na página)</small></label>
+            <textarea id="detalhes" name="detalhes" rows="3" maxlength="2000"></textarea>
+          </div>
+          <label class="checkout__accept" for="autorizacao">
+            <input id="autorizacao" name="autorizacao" type="checkbox" value="sim" aria-describedby="autorizacao-erro" required>
+            Tenho autorização para usar estas fotos e informações na minha página, inclusive das pessoas que aparecem nas fotos.
+          </label>
+          <span class="field__error" id="autorizacao-erro" aria-live="polite"></span>
+        </fieldset>
+        <button class="btn btn-primary btn-block" type="submit">Enviar e ver a prévia</button>
+      </form>
+
+      <p class="checkout__status-msg" id="material-status" role="status" aria-live="polite">Verificando se o formulário está disponível…</p>
+      <div class="checkout__card" data-sucesso hidden>
+        <a class="btn btn-primary btn-block" href="/previa/" data-ver-previa hidden>Ver a prévia da minha página</a>
+        <p>Quer avisar que enviou? Toque abaixo e depois em <strong>Enviar</strong> no WhatsApp.</p>
+        <a class="btn btn-whatsapp btn-block" href="#conteudo" id="material-whatsapp">Avisar pelo WhatsApp</a>
+      </div>
+      <a class="btn btn-whatsapp" href="#conteudo" data-indisponivel hidden>Enviar pelo WhatsApp</a>
+      <noscript><p>Ative o JavaScript para usar este formulário.</p></noscript>
+    </div>
+  </main>
+</body>
+</html>
