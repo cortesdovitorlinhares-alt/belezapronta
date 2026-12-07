@@ -15,7 +15,7 @@ import { json, erro, mesmaOrigem, lerJson, texto, EMAIL, normalizarWhatsapp, lin
 import { protocolo, sha256 } from "../../_lib/seguranca.js";
 import { normalizarNome, validarNome, consultarDisponibilidade, EXTENSOES } from "../../_lib/dominio.js";
 import { asaasApiConfigurada, criarCheckout, webhookConfigurado } from "../../_lib/asaas.js";
-import { tentarAviso } from "../../_lib/email.js";
+import { tentarAviso, tentarEmailCliente, textoLinkCliente } from "../../_lib/email.js";
 import {
   inserirPedido, pedidoPorTokenHash, salvarCheckout, mudarModo, visaoPublica, agoraIso
 } from "../../_lib/pedidos.js";
@@ -177,6 +177,12 @@ export async function onRequestPost({ request, env, waitUntil }) {
     responderPara: pedido.email || undefined
   });
   if (typeof waitUntil === "function") waitUntil(aviso); else await aviso;
+  const paraCliente = tentarEmailCliente(env, {
+    para: pedido.email,
+    assunto: `Seu pedido ${pedido.id} na BelezaPronta`,
+    texto: textoLinkCliente(nome, pedido.id, urlsDoPedido(origem, pedido.id, token).acompanhar)
+  });
+  if (typeof waitUntil === "function") waitUntil(paraCliente); else await paraCliente;
 
   return json(resposta(pedido, token, origem, { consulta }), 201);
 }

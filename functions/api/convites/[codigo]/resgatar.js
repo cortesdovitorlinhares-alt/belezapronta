@@ -11,7 +11,7 @@ import { protocolo, sha256 } from "../../../_lib/seguranca.js";
 import { conviteDoCodigo, expirado } from "../../../_lib/convites.js";
 import { MODELOS } from "../../../_lib/modelos.js";
 import { pedidoPorTokenHash, visaoPublica, agoraIso, STATUS, ETAPA } from "../../../_lib/pedidos.js";
-import { tentarAviso } from "../../../_lib/email.js";
+import { tentarAviso, tentarEmailCliente, textoLinkCliente } from "../../../_lib/email.js";
 
 export async function onRequestPost({ request, env, params, waitUntil }) {
   if (!mesmaOrigem(request)) return erro("Origem inválida.", 403);
@@ -93,5 +93,11 @@ export async function onRequestPost({ request, env, params, waitUntil }) {
     responderPara: email || undefined
   });
   if (typeof waitUntil === "function") waitUntil(aviso); else await aviso;
+  const paraCliente = tentarEmailCliente(env, {
+    para: email,
+    assunto: `Seu site na BelezaPronta — pedido ${id}`,
+    texto: textoLinkCliente(nome, id, `${origem}/pedido/?id=${id}&t=${token}`)
+  });
+  if (typeof waitUntil === "function") waitUntil(paraCliente); else await paraCliente;
   return resposta(pedido);
 }

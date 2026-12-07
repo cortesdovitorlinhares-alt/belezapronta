@@ -736,3 +736,23 @@ test("painel: novo link do pedido substitui o antigo", async () => {
     assert.notEqual((await ver(velho)).status, 200);
   } finally { fake.restaurar(); }
 });
+
+test("e-mail para a cliente: só com remetente de domínio próprio; leva o link do pedido", async () => {
+  const fake = instalarFetchFalso();
+  try {
+    const corpo = { token: novoToken(), nome: "Ana Souza", negocio: "Manicure", whatsapp: "85988887777", email: "ana@example.com", aceite: true };
+    const pedir = async (env, c) => {
+      const { ctx, terminar } = contexto(env, { url: "/api/pedidos", method: "POST", body: JSON.stringify(c), headers: { Origin: ORIGEM, "Content-Type": "application/json" } });
+      const r = await pedidos.onRequestPost(ctx); await terminar(); return r.json();
+    };
+    // Sem domínio próprio (onboarding@resend.dev): nada vai para a cliente
+    await pedir(ambienteCompleto(), corpo);
+    assert.equal(fake.emails().filter((e) => (e.to || []).includes("ana@example.com")).length, 0);
+    // Com domínio próprio: a cliente recebe o link do pedido
+    const env = { ...ambienteCompleto(), AVISO_EMAIL_DE: "BelezaPronta <contato@belezapronta.com.br>" };
+    const d = await pedir(env, { ...corpo, token: novoToken() });
+    const paraAna = fake.emails().filter((e) => (e.to || []).includes("ana@example.com"));
+    assert.equal(paraAna.length, 1);
+    assert.ok(paraAna[0].text.includes(`/pedido/?id=${d.pedido.id}&t=`));
+  } finally { fake.restaurar(); }
+});
