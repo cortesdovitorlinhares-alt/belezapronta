@@ -5,9 +5,10 @@
 import { json, erro } from "../../../_lib/http.js";
 import { pedidoComToken } from "../../../_lib/pedidos.js";
 import { montarPrevia } from "../../../_lib/previa.js";
+import { temSegredoLinks } from "../../../_lib/config.js";
 
 export async function onRequestGet({ request, env, params }) {
-  if (!env.DB || !env.LINK_SECRET) return json({ error: "Prévia ainda não está ativa." }, 503);
+  if (!env.DB || !temSegredoLinks(env)) return json({ error: "Prévia ainda não está ativa." }, 503);
   const url = new URL(request.url);
   const pedido = await pedidoComToken(env.DB, String(params.id || ""), url.searchParams.get("t"));
   if (!pedido) return erro("Pedido não encontrado. Confira o link.", 404);

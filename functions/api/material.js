@@ -8,13 +8,13 @@
  * e-mail de aviso. Se o e-mail falhar, nada fica gravado e a cliente pode
  * tentar de novo.
  *
- * Configuração no Cloudflare Pages: DB, LINK_SECRET, RESEND_API_KEY,
+ * Configuração no Cloudflare Pages: DB, ADMIN_TOKEN (ou LINK_SECRET), RESEND_API_KEY,
  * AVISO_EMAIL_DE, AVISO_EMAIL_PARA (ver docs/configuracao.md).
  */
 
 import { json, erro, mesmaOrigem, EMAIL, normalizarWhatsapp } from "../_lib/http.js";
 import { protocolo, linkAssinado } from "../_lib/seguranca.js";
-import { materialConfigurado } from "../_lib/config.js";
+import { materialConfigurado, segredoLinks } from "../_lib/config.js";
 import { enviarAviso } from "../_lib/email.js";
 import { pedidoComToken, agoraIso, ETAPA } from "../_lib/pedidos.js";
 import { formatoDaFoto, lerServicos, LIMITE_FOTO, MAX_FOTOS } from "../_lib/material.js";
@@ -104,8 +104,9 @@ export async function onRequestPost({ request, env }) {
 
   const origem = new URL(request.url).origin;
   try {
+    const segredo = await segredoLinks(env);
     const links = await Promise.all(chaves.map((k) =>
-      linkAssinado(origem, "/api/material/foto", k, env.LINK_SECRET, VALIDADE_LINK)));
+      linkAssinado(origem, "/api/material/foto", k, segredo, VALIDADE_LINK)));
     await enviarAviso(env, {
       assunto: `Material recebido ${proto}${pedido ? " — pedido " + pedido.id : ""} — ${dados.negocio}`,
       responderPara: email || undefined,

@@ -37,9 +37,9 @@ Projeto belezapronta → **Settings** → **Variables and Secrets** → **+ Add*
 | Nome | Valor |
 | --- | --- |
 | `RESEND_API_KEY` 🔒 | A chave do passo 1.2 |
-| `AVISO_EMAIL_DE` | `BelezaPronta <onboarding@resend.dev>` |
+| `AVISO_EMAIL_DE` | Já está no `wrangler.toml` (`BelezaPronta <onboarding@resend.dev>`); não precisa cadastrar |
 | `AVISO_EMAIL_PARA` | Seu Gmail comercial (o mesmo da conta do Resend) |
-| `LINK_SECRET` 🔒 | Senha aleatória com **40+ caracteres** (gerenciador de senhas do celular: "gerar senha"). Assina os links das fotos. |
+| `LINK_SECRET` 🔒 | **Opcional.** Sem ele, o segredo dos links das fotos é gerado a partir do `ADMIN_TOKEN` (trocar o `ADMIN_TOKEN` invalida links já enviados). |
 | `ADMIN_TOKEN` 🔒 | Outra senha com **20+ caracteres**. É a senha do painel `/admin/`. Guarde no gerenciador. |
 
 Depois de salvar, **faça um novo deploy da prévia**: projeto → **Deployments** → no deploy da branch `piloto/convite`, menu **⋯** → **Retry deployment**.

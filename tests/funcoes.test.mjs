@@ -560,3 +560,18 @@ test("venda: aprovação da prévia só depois do pagamento confirmado", async (
     assert.equal((await aprovar()).status, 200);
   } finally { fake.restaurar(); }
 });
+
+test("sem LINK_SECRET: segredo dos links vem do ADMIN_TOKEN e as fotos abrem", async () => {
+  const env = ambienteCompleto({ LINK_SECRET: undefined });
+  const fake = instalarFetchFalso();
+  try {
+    const { ctx } = contexto(env, { url: "/api/material" });
+    assert.deepEqual(await (await material.onRequestGet(ctx)).json(), { ready: true });
+    const ok = await enviarMaterial(env, BASE_MATERIAL);
+    assert.equal(ok.status, 201);
+    const link = fake.emails().at(-1).text.match(/https:\/\/\S+\/api\/material\/foto\?\S+/)[0];
+    assert.equal((await baixar(env, link)).status, 200);
+    const outroAdmin = { ...env, ADMIN_TOKEN: "outra-senha-de-admin-123456" };
+    assert.equal((await baixar(outroAdmin, link)).status, 404, "trocar o ADMIN_TOKEN invalida os links");
+  } finally { fake.restaurar(); }
+});
