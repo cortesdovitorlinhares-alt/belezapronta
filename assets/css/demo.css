@@ -120,33 +120,9 @@
 .d-category { margin: 2rem 0 1rem; font-size: 1.3rem; }
 .d-category:first-child { margin-top: 0; }
 
-/* ---------- Galeria (sem imagens externas: gradientes) ---------- */
-.d-gallery { display: grid; grid-template-columns: repeat(2, 1fr); gap: .75rem; list-style: none; padding: 0; margin: 0; }
-@media (min-width: 720px) { .d-gallery { grid-template-columns: repeat(3, 1fr); } }
-.d-gallery li {
-  aspect-ratio: 1; border-radius: var(--radius-sm); display: flex; align-items: flex-end; padding: .75rem;
-  color: #fff; font-size: .85rem; font-weight: 600; text-shadow: 0 1px 6px rgba(0,0,0,.45); overflow: hidden;
-  position: relative; isolation: isolate;
-}
-.d-gallery li::after { content: ""; position: absolute; inset: 45% 0 0; background: linear-gradient(transparent, rgba(0,0,0,.55)); z-index: -1; }
-.g1 { background: linear-gradient(135deg, #f8b4c4, #c2577a); }
-.g2 { background: linear-gradient(135deg, #fde2c8, #d38b5d); }
-.g3 { background: linear-gradient(135deg, #d6c4f0, #7a4fb3); }
-.g4 { background: linear-gradient(135deg, #b6e3d4, #2f8a6c); }
-.g5 { background: linear-gradient(135deg, #ffd1dc, #ff7aa2); }
-.g6 { background: linear-gradient(135deg, #2b2b33, #8a2a4c); }
-.demo--lash .g1 { background: linear-gradient(135deg, #3b3442, #15121a); }
-.demo--lash .g2 { background: linear-gradient(135deg, #5a4a3a, #1d1814); }
-.demo--lash .g3 { background: linear-gradient(135deg, #4a3f55, #1a1620); }
-.demo--lash .g4 { background: linear-gradient(135deg, #6b5a40, #241e16); }
-.demo--lash .g5 { background: linear-gradient(135deg, #3e3a48, #121016); }
-.demo--lash .g6 { background: linear-gradient(135deg, #7d6644, #2a231a); }
-.demo--salao .g1 { background: linear-gradient(135deg, #e3c6a3, #8b5e3c); }
-.demo--salao .g2 { background: linear-gradient(135deg, #d9b99b, #5c3e26); }
-.demo--salao .g3 { background: linear-gradient(135deg, #f0d9c0, #a8744e); }
-.demo--salao .g4 { background: linear-gradient(135deg, #c9a988, #4a3324); }
-.demo--salao .g5 { background: linear-gradient(135deg, #e8cfb6, #9b6b47); }
-.demo--salao .g6 { background: linear-gradient(135deg, #bfa08a, #3d2a1d); }
+/* ---------- Portfólio ---------- */
+.d-portfolio { max-width: 48rem; margin: 0; }
+.d-portfolio img { display: block; width: 100%; height: auto; border-radius: var(--radius); }
 .d-note { font-size: .85rem; color: var(--d-muted); margin-top: .75rem; }
 
 /* ---------- Cards genéricos (sobre, equipe, cuidados, depoimentos) ---------- */
