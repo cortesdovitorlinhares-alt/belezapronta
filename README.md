@@ -16,6 +16,7 @@ Este repositório contém a **primeira versão (MVP)** do site comercial e de tr
 | `demos/manicure/` | Demo "Studio Ana Unhas": manicure e nail designer |
 | `demos/lash-designer/` | Demo "Maria Lash Studio": lash designer (tema escuro) |
 | `demos/salao/` | Demo "Salão Bela Essência": salão com equipe e escolha de profissional |
+| `contratar/` | Página de contratação: pedido, Pix copia e cola e envio do comprovante no WhatsApp |
 | `404.html` | Página de erro personalizada (o Cloudflare Pages a usa automaticamente) |
 | `assets/css/base.css` | Cores, tipografia, botões e modal do WhatsApp (compartilhado) |
 | `assets/css/site.css` | Estilos do site comercial |
@@ -110,6 +111,23 @@ npx wrangler pages deploy . --project-name=belezapronta
 - Se a URL final não for `https://belezapronta.pages.dev`, troque esse endereço em `index.html` (canonical, `og:url`, `og:image` e JSON-LD), nas demos (canonical), no `robots.txt` e no `sitemap.xml`.
 - Para usar um domínio próprio, vá em **Custom domains** no projeto do Pages. Um domínio `.com.br` é registrado no Registro.br e é um custo à parte.
 - Confira os cabeçalhos com `curl -I https://SEU-DOMINIO/`.
+
+## Ativar o Pix (página /contratar/)
+
+A página `/contratar/` monta o pedido (plano, domínio próprio e manutenção), gera um **Pix copia e cola** com o valor exato e o número do pedido, e no final abre o WhatsApp com o resumo para a cliente anexar o comprovante.
+
+1. Em `assets/js/pix.js`, preencha:
+   ```js
+   var PIX_KEY = "sua-chave-pix";   // CPF/CNPJ só dígitos, e-mail, +55DDNNNNNNNNN ou chave aleatória
+   var PIX_NAME = "Nome do Recebedor"; // igual ao da conta, até 25 letras
+   var PIX_CITY = "Fortaleza";       // até 15 letras
+   ```
+2. Configure também o WhatsApp (seção abaixo), senão o botão "Enviar comprovante" fica em modo demonstração.
+3. Faça um Pix de teste de R$ 1 para conferir o nome que aparece no banco.
+
+Enquanto a chave estiver vazia, a página mostra um aviso e manda o pedido pelo WhatsApp sem o código. A chave Pix não é segredo. **Não existe confirmação automática:** confira o pagamento no extrato pelo número do pedido (aparece como identificador do Pix) antes de começar.
+
+Preços: estão em `PRICES` no `assets/js/contratar.js` e nos textos de `contratar/index.html` e `index.html`. Mude nos três lugares.
 
 ## Ativar o WhatsApp real
 

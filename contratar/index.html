@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Contratar minha página | BelezaPronta</title>
+  <meta name="description" content="Escolha o seu plano da BelezaPronta, adicione um domínio próprio (.com.br ou .com) se quiser e pague com Pix. Depois é só enviar o comprovante pelo WhatsApp.">
+  <meta name="theme-color" content="#4a1f3d">
+  <link rel="canonical" href="https://belezapronta.pages.dev/contratar/">
+  <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/css/base.css">
+  <link rel="stylesheet" href="/assets/css/site.css">
+  <script src="/assets/js/whatsapp.js" defer></script>
+  <script src="/assets/js/pix.js" defer></script>
+  <script src="/assets/js/contratar.js" defer></script>
+  <script src="/assets/js/main.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
+
+  <header class="site-header">
+    <div class="container site-header__inner">
+      <a class="brand" href="/" aria-label="BelezaPronta — página inicial">
+        <img class="brand__mark" src="/assets/img/favicon.svg" alt="" width="36" height="36">
+        <span class="brand__name">Beleza<em>Pronta</em></span>
+      </a>
+      <a class="btn btn-outline checkout-back" href="/#planos">Voltar aos planos</a>
+    </div>
+  </header>
+
+  <main id="conteudo" class="section checkout">
+    <div class="container checkout__grid">
+      <div>
+        <span class="eyebrow">Contratar</span>
+        <h1 id="checkout-title">Monte o seu pedido</h1>
+        <p class="checkout__lead">Escolha o que você quer, pague com Pix e envie o comprovante pelo WhatsApp. A gente responde por lá e começa a sua página.</p>
+
+        <form class="checkout__form" data-checkout novalidate aria-labelledby="checkout-title">
+          <fieldset class="checkout__box">
+            <legend>1. Seu plano</legend>
+            <div class="option option--fixed">
+              <div>
+                <strong>Plano Inicial</strong>
+                <span>Página personalizada, serviços e preços, agendamento pelo WhatsApp, galeria e 1 rodada de ajustes.</span>
+              </div>
+              <span class="option__price">R$ 197</span>
+            </div>
+
+            <div class="option">
+              <input type="checkbox" id="dominio" name="dominio" value="sim">
+              <label for="dominio">
+                <strong>Domínio próprio</strong>
+                <span>Um endereço só seu, registrado no seu nome, com a página funcionando nele.</span>
+              </label>
+              <span class="option__price">+ R$ 120</span>
+            </div>
+
+            <div class="checkout__domain" data-domain-fields hidden>
+              <div class="checkout__ext" role="radiogroup" aria-labelledby="ext-legend">
+                <span id="ext-legend" class="checkout__label">Terminação</span>
+                <div class="checkout__radios">
+                  <input type="radio" id="ext-combr" name="extensao" value=".com.br" checked>
+                  <label for="ext-combr">.com.br <small>R$ 120 no 1º ano</small></label>
+                  <input type="radio" id="ext-com" name="extensao" value=".com">
+                  <label for="ext-com">.com <small>R$ 150 no 1º ano</small></label>
+                </div>
+              </div>
+              <div class="field">
+                <label for="nome-dominio">Nome que você gostaria</label>
+                <div class="checkout__domain-input">
+                  <input type="text" id="nome-dominio" name="nome_dominio" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="studioana" maxlength="40" aria-describedby="nome-dominio-ajuda nome-dominio-erro">
+                  <span class="checkout__suffix" data-ext-suffix aria-hidden="true">.com.br</span>
+                </div>
+                <small id="nome-dominio-ajuda">Só letras, números e hífen. Conferimos se está livre antes de registrar.</small>
+                <span class="field__error" id="nome-dominio-erro" aria-live="polite"></span>
+              </div>
+            </div>
+
+            <div class="option">
+              <input type="checkbox" id="manutencao" name="manutencao" value="sim">
+              <label for="manutencao">
+                <strong>Manutenção mensal</strong>
+                <span>Atualizações de preços, fotos e horários, suporte e renovação do domínio inclusa. Paga à parte, todo mês, a partir do 2º mês.</span>
+              </label>
+              <span class="option__price">R$ 39/mês</span>
+            </div>
+          </fieldset>
+
+          <fieldset class="checkout__box">
+            <legend>2. Seus dados</legend>
+            <div class="field">
+              <label for="nome">Seu nome</label>
+              <input type="text" id="nome" name="nome" autocomplete="name" maxlength="80" aria-describedby="nome-erro" required>
+              <span class="field__error" id="nome-erro" aria-live="polite"></span>
+            </div>
+            <div class="field">
+              <label for="negocio">Seu trabalho</label>
+              <select id="negocio" name="negocio" aria-describedby="negocio-erro" required>
+                <option value="">Escolha uma opção</option>
+                <option>Manicure / nail designer</option>
+                <option>Lash designer</option>
+                <option>Cabeleireira</option>
+                <option>Salão de beleza</option>
+                <option>Sobrancelhas / design</option>
+                <option>Estética / outro</option>
+              </select>
+              <span class="field__error" id="negocio-erro" aria-live="polite"></span>
+            </div>
+            <div class="field">
+              <label for="instagram">Instagram <small>(opcional)</small></label>
+              <input type="text" id="instagram" name="instagram" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="@seuperfil" maxlength="40">
+            </div>
+          </fieldset>
+
+          <div class="checkout__total" aria-live="polite">
+            <span>Total para pagar agora</span>
+            <strong data-total>R$ 197,00</strong>
+            <small data-total-note hidden>A manutenção (R$ 39/mês) é cobrada à parte, a partir do 2º mês.</small>
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-block">Gerar Pix</button>
+        </form>
+
+        <section class="checkout__pay" data-pay hidden tabindex="-1" aria-labelledby="pay-title">
+          <h2 id="pay-title">3. Pague com Pix</h2>
+          <p class="checkout__order">Pedido <strong data-order-id></strong> · <strong data-pay-total></strong></p>
+
+          <div data-pix-ready>
+            <ol class="checkout__how">
+              <li>Toque em <strong>Copiar código Pix</strong>.</li>
+              <li>No app do seu banco, abra <strong>Pix → Pix Copia e Cola</strong> e cole o código.</li>
+              <li>Confira o nome <strong data-pix-name></strong> e o valor, e confirme.</li>
+            </ol>
+            <label class="checkout__label" for="pix-code">Código Pix (copia e cola)</label>
+            <textarea id="pix-code" class="checkout__code" rows="5" readonly></textarea>
+            <button type="button" class="btn btn-primary btn-block" data-copy-pix>Copiar código Pix</button>
+            <p class="checkout__status" role="status" aria-live="polite" data-copy-status></p>
+          </div>
+
+          <p class="checkout__warn" data-pix-missing hidden>O Pix ainda não foi configurado neste site. Envie o pedido pelo WhatsApp e mandamos a chave Pix por lá.</p>
+
+          <h3>4. Envie o comprovante</h3>
+          <p>Depois de pagar, toque no botão abaixo. A mensagem já vai com o seu pedido: é só anexar o comprovante na conversa.</p>
+          <a class="btn btn-whatsapp btn-block" href="#conteudo" data-send-order>Enviar comprovante no WhatsApp</a>
+
+          <div class="checkout__next">
+            <h3>O que acontece depois</h3>
+            <ol>
+              <li><strong>Confirmamos o pagamento</strong> e respondemos pelo WhatsApp.</li>
+              <li><strong>Você envia o material:</strong> fotos, serviços, preços, endereço e horários.</li>
+              <li><strong>Sua página fica pronta em até 7 dias úteis</strong> depois que o material chega. Se pediu domínio, ele já vem configurado.</li>
+            </ol>
+            <p>Qualquer dúvida, antes ou depois de pagar, é pelo mesmo WhatsApp.</p>
+          </div>
+          <button type="button" class="btn btn-outline" data-edit-order>Alterar pedido</button>
+        </section>
+      </div>
+
+      <aside class="checkout__aside" aria-label="Informações sobre o pagamento">
+        <h2>Como funciona o pagamento</h2>
+        <ul>
+          <li>Pix direto na conta da BelezaPronta. Sem cadastro e sem cartão.</li>
+          <li>O domínio é registrado <strong>no seu nome</strong>. Ele é seu, mesmo se você parar de usar a BelezaPronta.</li>
+          <li>Sem fidelidade: a manutenção pode ser cancelada quando quiser.</li>
+          <li>Ficou com dúvida? <a href="#conteudo" data-whatsapp="Olá! Estou na página de contratação da BelezaPronta e tenho uma dúvida.">Fale com a gente no WhatsApp</a>.</li>
+        </ul>
+      </aside>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p class="site-footer__bottom">© <span data-year>2026</span> BelezaPronta.</p>
+    </div>
+  </footer>
+</body>
+</html>

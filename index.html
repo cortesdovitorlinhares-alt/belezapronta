@@ -30,7 +30,8 @@
     "areaServed": { "@type": "Country", "name": "Brasil" },
     "offers": [
       { "@type": "Offer", "name": "Plano inicial", "price": "197.00", "priceCurrency": "BRL" },
-      { "@type": "Offer", "name": "Manutenção mensal (opcional)", "price": "39.00", "priceCurrency": "BRL" }
+      { "@type": "Offer", "name": "Manutenção mensal (opcional)", "price": "39.00", "priceCurrency": "BRL" },
+      { "@type": "Offer", "name": "Domínio próprio .com.br (1º ano)", "price": "120.00", "priceCurrency": "BRL" }
     ]
   }
   </script>
@@ -213,7 +214,7 @@
               <li>Otimizada para celular e para o Google</li>
               <li>1 rodada de ajustes antes da publicação</li>
             </ul>
-            <a class="btn btn-primary btn-block" href="#contato" data-whatsapp="Olá! Tenho interesse no Plano Inicial de R$ 197 da BelezaPronta.">Quero o Plano Inicial</a>
+            <a class="btn btn-primary btn-block" href="/contratar/">Contratar o Plano Inicial</a>
           </article>
           <article class="card plan" aria-labelledby="plano-manutencao">
             <h3 id="plano-manutencao">Manutenção</h3>
@@ -225,12 +226,21 @@
               <li>Ajustes de horários e promoções</li>
               <li>Monitoramento de funcionamento</li>
               <li>Suporte pelo WhatsApp</li>
+              <li>Renovação do domínio próprio inclusa</li>
               <li>Sem fidelidade</li>
             </ul>
-            <a class="btn btn-outline btn-block" href="#contato" data-whatsapp="Olá! Quero saber mais sobre a manutenção mensal de R$ 39 da BelezaPronta.">Saber mais</a>
+            <a class="btn btn-outline btn-block" href="/contratar/">Adicionar ao pedido</a>
           </article>
         </div>
-        <p class="pricing__note">Domínio próprio (ex.: seunome.com.br) é opcional e não está incluso — o registro é feito em seu nome.</p>
+        <div class="addon">
+          <div>
+            <span class="eyebrow">Adicional</span>
+            <h3>Domínio próprio: seunome.com.br</h3>
+            <p>Registramos o endereço <strong>no seu nome</strong>, configuramos tudo e sua página passa a abrir nele. A renovação está inclusa na manutenção ou sai por R$ 80/ano (.com.br) e R$ 110/ano (.com).</p>
+          </div>
+          <p class="addon__price">+ R$ 120 <small>no 1º ano (.com.br) · .com por R$ 150</small></p>
+        </div>
+        <p class="pricing__note">Pagamento por Pix, direto na página de contratação. Depois é só enviar o comprovante pelo WhatsApp.</p>
       </div>
     </section>
 
@@ -264,7 +274,15 @@
           </details>
           <details>
             <summary>Preciso ter domínio próprio?</summary>
-            <p>Não é obrigatório. A página pode ser publicada em um endereço gratuito. Se quiser um domínio .com.br, orientamos o registro em seu nome.</p>
+            <p>Não é obrigatório: a página pode ficar num endereço gratuito. Se quiser um endereço só seu, como seunome.com.br, nós registramos no seu nome e configuramos tudo por R$ 120 no 1º ano (.com por R$ 150).</p>
+          </details>
+          <details>
+            <summary>Como faço o pagamento?</summary>
+            <p>Pelo Pix. Na página de contratação você escolhe o plano e os adicionais, copia o código Pix com o valor certo e paga no app do seu banco.</p>
+          </details>
+          <details>
+            <summary>Depois de pagar, falo com quem?</summary>
+            <p>Com a gente, pelo WhatsApp. Ao final do pedido tem um botão que abre a conversa com o resumo já escrito: é só anexar o comprovante. Por lá combinamos fotos, textos e ajustes até a página ir ao ar.</p>
           </details>
         </div>
       </div>
@@ -276,7 +294,10 @@
         <div class="cta">
           <h2 id="cta-title">Pronta para ser encontrada por novas clientes?</h2>
           <p>Fale com a gente pelo WhatsApp e receba uma proposta para a sua página profissional.</p>
-          <a class="btn btn-light" href="#contato" data-whatsapp="Olá! Quero uma proposta para minha página profissional na BelezaPronta.">Conversar no WhatsApp</a>
+          <div class="cta__actions">
+            <a class="btn btn-light" href="/contratar/">Contratar agora</a>
+            <a class="btn btn-outline-light" href="#contato" data-whatsapp="Olá! Quero tirar uma dúvida sobre a página profissional da BelezaPronta.">Tirar dúvidas no WhatsApp</a>
+          </div>
         </div>
       </div>
     </section>
@@ -305,6 +326,7 @@
           <ul>
             <li><a href="#planos">Planos</a></li>
             <li><a href="#duvidas">Dúvidas</a></li>
+            <li><a href="/contratar/">Contratar</a></li>
             <li><a href="#contato" data-whatsapp="Olá! Vim pelo rodapé do site da BelezaPronta.">Contato</a></li>
           </ul>
         </nav>
