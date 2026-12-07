@@ -206,7 +206,7 @@
 .addon h3 { margin: 0 0 .35rem; }
 .addon p { margin: 0; color: var(--ink-soft); }
 .addon__price { font-family: var(--font-serif); font-size: 1.6rem; font-weight: 600; color: var(--plum-deep); white-space: nowrap; }
-.addon__price small { display: block; font-family: var(--font-sans); font-size: .85rem; font-weight: 400; color: var(--ink-soft); }
+.addon__price small { white-space: normal; display: block; font-family: var(--font-sans); font-size: .85rem; font-weight: 400; color: var(--ink-soft); }
 @media (min-width: 760px) { .addon { grid-template-columns: 1fr auto; } }
 
 /* ---------- Contratar ---------- */

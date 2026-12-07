@@ -179,10 +179,14 @@ const DEMOS = [
     assert((await page.locator("[data-total]").textContent()) === "R$ 197,00", "total inicial errado");
     assert(await page.locator("[data-domain-fields]").isHidden(), "campos de domínio deveriam começar escondidos");
     await page.locator("label[for=dominio]").click();
-    assert((await page.locator("[data-total]").textContent()) === "R$ 317,00", "total com .com.br errado");
+    assert((await page.locator("[data-total]").textContent()) === "R$ 347,00", "total com .com.br errado");
     await page.locator("label[for=ext-com]").click();
     assert((await page.locator("[data-total]").textContent()) === "R$ 347,00", "total com .com errado");
     assert((await page.locator("[data-ext-suffix]").textContent()) === ".com", "sufixo não mudou");
+    await page.locator("label[for=ext-ambos]").click();
+    assert((await page.locator("[data-total]").textContent()) === "R$ 447,00", "total com os dois domínios errado");
+    assert((await page.locator("[data-domain-price]").textContent()) === "+ R$ 250", "preço do domínio não mudou");
+    await page.locator("label[for=ext-com]").click();
     await page.locator("label[for=manutencao]").click();
     assert((await page.locator("[data-total]").textContent()) === "R$ 347,00", "manutenção não deve entrar no Pix");
     assert(await page.locator("[data-total-note]").isVisible(), "aviso da manutenção ausente");
@@ -226,12 +230,19 @@ const DEMOS = [
     await page.locator("label[for=dominio]").click();
     await page.locator("#nome-dominio").fill("anateste");
     await page.locator("form[data-checkout] [type=submit]").click();
-    assert(await page.locator("[data-card]").isHidden(), "sem link para plano + .com.br, o cartão não deveria aparecer");
+    assert(await page.locator("[data-card]").isVisible(), "plano + .com.br deveria mostrar o cartão");
+    assert((await page.locator("[data-card] a").getAttribute("href")).includes("gg6ghuv79b0f6msp"), "link do .com.br errado");
     await page.locator("[data-edit-order]").click();
     await page.locator("label[for=ext-com]").click();
     await page.locator("form[data-checkout] [type=submit]").click();
     assert(await page.locator("[data-card]").isVisible(), "plano + .com deveria mostrar o cartão");
-    assert((await page.locator("[data-card] a").getAttribute("href")).includes("gg6ghuv79b0f6msp"), "link do .com errado");
+    await page.locator("[data-edit-order]").click();
+    await page.locator("label[for=ext-ambos]").click();
+    await page.locator("form[data-checkout] [type=submit]").click();
+    assert(await page.locator("[data-card]").isHidden(), "sem link para os dois domínios, o cartão não deveria aparecer");
+    await page.locator("[data-send-order]").click();
+    const both = await page.locator("#wa-dialog [data-wa-preview]").textContent();
+    assert(both.includes("anateste.com.br e anateste.com") && both.includes("R$ 447,00"), "pedido com os dois domínios errado:\n" + both);
     await page.close();
   });
   await test("contratar: com chave Pix, gera código com valor e pedido", async () => {
@@ -252,7 +263,7 @@ const DEMOS = [
     const code = await page.locator("#pix-code").inputValue();
     const order = await page.locator("[data-order-id]").textContent();
     assert(code.includes("br.gov.bcb.pix") && code.includes("+5585999999999"), "chave ausente no código");
-    assert(code.includes("5406317.00"), "valor R$ 317,00 ausente no código: " + code);
+    assert(code.includes("5406347.00"), "valor R$ 347,00 ausente no código: " + code);
     assert(code.includes(order), "número do pedido ausente no código");
     const crc = await page.evaluate((c) => window.BelezaPix.payload !== undefined && c.slice(-4), code);
     assert(/^[0-9A-F]{4}$/.test(crc), "CRC inválido");
