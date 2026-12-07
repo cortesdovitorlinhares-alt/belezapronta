@@ -408,3 +408,17 @@
 .fotos-atuais__item.is-removida img { opacity: .3; filter: grayscale(1); }
 .fotos-atuais__btn { padding: .35rem .5rem; font-size: .85rem; min-height: 40px; }
 .field__label { font-weight: 600; margin: 0; }
+
+/* Prévia: fotos do topo se alternando */
+.hero-carrossel { position: relative; display: grid; }
+.hero-carrossel > img { grid-area: 1 / 1; opacity: 0; transition: opacity 1.2s ease; transform: scale(1); }
+.hero-carrossel > img.is-ativa { opacity: 1; animation: hero-zoom 6s ease-out both; }
+.hero-carrossel__pontos { grid-area: 1 / 1; align-self: end; justify-self: center; display: flex; gap: .2rem; margin-bottom: .4rem; z-index: 1; }
+.hero-carrossel__ponto { width: 28px; height: 28px; border: 0; padding: 0; background: transparent; cursor: pointer; display: grid; place-items: center; }
+.hero-carrossel__ponto::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: rgba(255,255,255,.55); box-shadow: 0 0 3px rgba(0,0,0,.4); }
+.hero-carrossel__ponto[aria-current="true"]::before { background: #fff; width: 22px; border-radius: 5px; }
+@keyframes hero-zoom { from { transform: scale(1); } to { transform: scale(1.06); } }
+@media (prefers-reduced-motion: reduce) {
+  .hero-carrossel > img { transition: none; }
+  .hero-carrossel > img.is-ativa { animation: none; }
+}

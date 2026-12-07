@@ -64,6 +64,7 @@
     if (fotos[0]) {
       $("[data-hero-img]").src = fotos[0];
       $("[data-hero-foto]").hidden = false;
+      if (fotos.length > 1) carrossel(fotos, m.negocio);
     }
     var galeria = $("[data-galeria]");
     fotos.slice(1).forEach(function (src, i) {
@@ -109,6 +110,53 @@
 
     $("[data-pagina]").hidden = false;
     barra();
+  }
+
+  // Topo com as fotos se alternando (troca suave + leve zoom).
+  function carrossel(fotos, negocio) {
+    var fig = $("[data-hero-foto]");
+    var primeira = $("[data-hero-img]");
+    fig.classList.add("hero-carrossel");
+    var imgs = [primeira];
+    fotos.slice(1).forEach(function (src, i) {
+      var img = el("img");
+      img.src = src; img.width = 960; img.height = 600; img.loading = "lazy";
+      img.alt = "Trabalho " + (i + 2) + " de " + negocio;
+      fig.appendChild(img);
+      imgs.push(img);
+    });
+    var pontos = el("div", "hero-carrossel__pontos");
+    var botoes = imgs.map(function (_, i) {
+      var b = el("button", "hero-carrossel__ponto");
+      b.type = "button";
+      b.setAttribute("aria-label", "Ver foto " + (i + 1));
+      b.addEventListener("click", function () { mostrarFoto(i); reiniciar(); });
+      pontos.appendChild(b);
+      return b;
+    });
+    fig.appendChild(pontos);
+    var atual = 0, timer = null;
+    function mostrarFoto(i) {
+      atual = (i + imgs.length) % imgs.length;
+      imgs.forEach(function (img, j) { img.classList.toggle("is-ativa", j === atual); });
+      botoes.forEach(function (b, j) { b.setAttribute("aria-current", j === atual ? "true" : "false"); });
+    }
+    var calmo = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    function reiniciar() {
+      if (calmo) return;
+      clearInterval(timer);
+      timer = setInterval(function () { mostrarFoto(atual + 1); }, 4500);
+    }
+    // Arrastar para o lado troca a foto
+    var x0 = null;
+    fig.addEventListener("touchstart", function (e) { x0 = e.touches[0].clientX; }, { passive: true });
+    fig.addEventListener("touchend", function (e) {
+      if (x0 === null) return;
+      var dx = e.changedTouches[0].clientX - x0; x0 = null;
+      if (Math.abs(dx) > 40) { mostrarFoto(atual + (dx < 0 ? 1 : -1)); reiniciar(); }
+    });
+    mostrarFoto(0);
+    reiniciar();
   }
 
   function barra() {
