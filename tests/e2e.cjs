@@ -206,7 +206,7 @@ const DEMOS = [
     if (manutencao) await page.locator("label[for=manutencao]").click();
     await page.locator("#nome").fill("Ana Teste <b>");
     await page.locator("#whatsapp-cliente").fill("(85) 99999-1234");
-    await page.locator("#negocio").selectOption({ index: 1 });
+    await page.locator("#email-cliente").fill("ana@example.com");
     await page.locator("#aceite").check();
   }
   async function abrirContratar(b) {
@@ -234,7 +234,7 @@ const DEMOS = [
     await page.locator("label[for=dominio]").click();
     await page.locator("[data-submit]").click();
     assert(await page.evaluate(() => document.activeElement.id === "nome-dominio"), "foco não foi para o domínio");
-    for (const id of ["nome", "whatsapp-cliente", "negocio", "aceite"]) {
+    for (const id of ["nome", "whatsapp-cliente", "email-cliente", "aceite"]) {
       assert((await page.locator(`#${id}-erro`).textContent()).length > 0, "erro ausente em " + id);
     }
     assert(await page.locator("[data-pay]").isHidden(), "não deveria ir para o pagamento");

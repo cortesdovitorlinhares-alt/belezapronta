@@ -106,6 +106,7 @@ test("pedido com API do Asaas: grava antes, cria checkout ligado ao pedido e dev
     assert.equal(checkout.json.items.reduce((s, i) => s + i.value * i.quantity, 0), 347);
     assert.ok(checkout.json.callback.successUrl.startsWith(ORIGEM + "/pedido/?id=" + dados.pedido.id));
     assert.equal(checkout.init.headers.access_token, "chave-teste");
+    assert.deepEqual(checkout.json.customerData, { name: "Ana Teste", email: "ana@example.com", phone: "85999991234" });
 
     const linha = await env.DB.prepare("SELECT * FROM pedidos WHERE id = ?").bind(dados.pedido.id).first();
     assert.equal(linha.asaas_checkout_id, "chk-1");

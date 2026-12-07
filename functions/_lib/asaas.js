@@ -55,6 +55,16 @@ export function itensDoPedido(pedido) {
  * Cria o checkout ligado ao pedido (externalReference = número do pedido).
  * Devolve { id, link }.
  */
+/** Dados que a cliente já informou, para o Asaas preencher no checkout. */
+export function dadosDoCliente(pedido) {
+  const c = {};
+  if (pedido.nome) c.name = String(pedido.nome).slice(0, 100);
+  if (pedido.email) c.email = String(pedido.email).slice(0, 150);
+  const fone = String(pedido.whatsapp || "").replace(/\D/g, "");
+  if (fone) c.phone = fone;
+  return Object.keys(c).length ? c : null;
+}
+
 export async function criarCheckout(env, pedido, urls) {
   const corpo = {
     billingTypes: catalogo.formasPagamento,
@@ -64,15 +74,20 @@ export async function criarCheckout(env, pedido, urls) {
     callback: { successUrl: urls.sucesso, cancelUrl: urls.cancelado, expiredUrl: urls.expirado },
     items: itensDoPedido(pedido)
   };
-  const r = await fetch(BASE[env.ASAAS_AMBIENTE] + "/checkouts", {
+  const cliente = dadosDoCliente(pedido);
+  const enviar = (c) => fetch(BASE[env.ASAAS_AMBIENTE] + "/checkouts", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
       "User-Agent": "BelezaPronta",
       access_token: env.ASAAS_API_KEY
     },
-    body: JSON.stringify(corpo)
+    body: JSON.stringify(c)
   });
+  // Tenta já com nome, e-mail e telefone preenchidos (a cliente não digita de novo).
+  // Se o Asaas recusar os dados, cria o checkout sem eles: o pagamento não pode travar.
+  let r = await enviar(cliente ? { ...corpo, customerData: cliente } : corpo);
+  if (cliente && r.status >= 400 && r.status < 500) r = await enviar(corpo);
   let dados = null;
   try { dados = await r.json(); } catch { /* resposta sem JSON */ }
   if (!r.ok || !dados || typeof dados.id !== "string") {
