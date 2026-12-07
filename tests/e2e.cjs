@@ -247,7 +247,7 @@ const DEMOS = [
   });
   await test("contratar: com chave Pix, gera código com valor e pedido", async () => {
     const page = await mobile.newPage();
-    await page.route("**/assets/js/pix.js", async (route) => {
+    await page.route(/\/assets\/js\/pix\.js/, async (route) => {
       const body = fs.readFileSync(path.join(ROOT, "assets/js/pix.js"), "utf8")
         .replace('var PIX_KEY = "";', 'var PIX_KEY = "+5585999999999";')
         .replace('var PIX_NAME = "";', 'var PIX_NAME = "Vitor Linhares";')
@@ -280,7 +280,7 @@ const DEMOS = [
     const number = (real.match(/var WHATSAPP_NUMBER = "(\d+)";/) || [])[1];
     assert(number && /^55\d{10,11}$/.test(number), "número inválido no whatsapp.js: " + number);
     const ctx = await browser.newContext({ ...devices["iPhone 13"] });
-    await ctx.route("**/assets/js/whatsapp.js", (r) => r.fulfill({ body: real, contentType: "text/javascript" }));
+    await ctx.route(/\/assets\/js\/whatsapp\.js/, (r) => r.fulfill({ body: real, contentType: "text/javascript" }));
     const opened = [];
     await ctx.route(/wa\.me/, (r) => { opened.push(r.request().url()); r.abort(); });
     const page = await ctx.newPage();

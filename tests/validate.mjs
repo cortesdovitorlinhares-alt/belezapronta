@@ -19,6 +19,7 @@ function walk(dir, out = []) {
 }
 
 const files = walk(root);
+const assetVersions = new Set();
 const htmlFiles = files.filter((f) => f.endsWith(".html"));
 const errors = [];
 let checks = 0;
@@ -90,6 +91,14 @@ for (const file of htmlFiles) {
     for (const ref of m[1].split(/\s+/)) check(ids.includes(ref), file, `referência ARIA para #${ref} inexistente`);
   }
 
+  // CSS e JS com a mesma versão (?v=) em todas as páginas: obriga o navegador
+  // a baixar os arquivos novos depois de uma atualização.
+  for (const m of html.matchAll(/(?:href|src)="(\/assets\/(?:css|js)\/[^"]+)"/g)) {
+    const v = (m[1].match(/\?v=(\w+)$/) || [])[1];
+    check(Boolean(v), file, `arquivo sem ?v= (cache antigo): ${m[1]}`);
+    if (v) assetVersions.add(v);
+  }
+
   // Links e recursos internos absolutos ("/...") existem no projeto
   for (const m of html.matchAll(/(?:href|src)="(\/[^"#?]*)(?:[#?][^"]*)?"/g)) {
     let target = join(root, decodeURIComponent(m[1]));
@@ -123,6 +132,8 @@ for (const demo of ["manicure", "lash-designer", "salao"]) {
 
 const og = (home.match(/property="og:image" content="https:\/\/[^/]+(\/[^"]+)"/) || [])[1];
 check(og && existsSync(join(root, og)), join(root, "index.html"), "imagem og:image ausente");
+
+check(assetVersions.size === 1, root, `versões diferentes de CSS/JS entre páginas: ${[...assetVersions].join(", ")}`);
 
 // Arquivos de publicação do Cloudflare Pages
 for (const f of ["_headers", "robots.txt", "sitemap.xml", "404.html"]) {

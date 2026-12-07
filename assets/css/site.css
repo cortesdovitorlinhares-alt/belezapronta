@@ -210,7 +210,7 @@
 @media (min-width: 760px) { .addon { grid-template-columns: 1fr auto; } }
 
 /* ---------- Contratar ---------- */
-.checkout-back { min-height: 40px; padding: .5rem 1rem; font-size: .9rem; }
+.checkout-back { min-height: 40px; padding: .5rem 1rem; font-size: .9rem; white-space: nowrap; flex-shrink: 0; }
 .checkout { padding-top: 2.5rem; }
 .checkout__grid { display: grid; gap: 2rem; align-items: start; }
 .checkout__grid > *, .checkout__box, .option > * { min-width: 0; }
@@ -284,3 +284,10 @@
 .btn-outline-light { background: transparent; color: var(--white); border-color: rgba(255,255,255,.7); }
 .btn-outline-light:hover { background: rgba(255,255,255,.12); color: var(--white); }
 .checkout__card { display: grid; gap: .6rem; border-top: 1px solid var(--line); padding-top: 1rem; }
+
+/* Celular: o preço vai para baixo do texto, que ganha a largura toda */
+@media (max-width: 520px) {
+  .option { grid-template-columns: auto 1fr; }
+  .option--fixed { grid-template-columns: 1fr; }
+  .option .option__price { grid-column: -2; }
+}

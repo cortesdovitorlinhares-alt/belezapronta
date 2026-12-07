@@ -112,6 +112,10 @@ npx wrangler pages deploy . --project-name=belezapronta
 - Para usar um domínio próprio, vá em **Custom domains** no projeto do Pages. Um domínio `.com.br` é registrado no Registro.br e é um custo à parte.
 - Confira os cabeçalhos com `curl -I https://SEU-DOMINIO/`.
 
+## Atualizar CSS ou JS (cache)
+
+Todas as páginas carregam CSS e JS com uma versão no endereço, por exemplo `/assets/css/site.css?v=20261207`. **Sempre que mudar um arquivo de `/assets/css` ou `/assets/js`, troque essa versão em todas as páginas**, por exemplo pela data com uma letra (`20261208a`). Se a versão não mudar, quem já visitou o site pode continuar vendo os arquivos antigos. O `npm test` confere se todas as páginas usam a mesma versão.
+
 ## Ativar o Pix (página /contratar/)
 
 A página `/contratar/` monta o pedido (plano, domínio próprio e manutenção), gera um **Pix copia e cola** com o valor exato e o número do pedido, e no final abre o WhatsApp com o resumo para a cliente anexar o comprovante.
