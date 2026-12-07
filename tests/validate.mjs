@@ -102,8 +102,9 @@ for (const file of htmlFiles) {
 
   // Links e recursos internos absolutos ("/...") existem no projeto
   for (const m of html.matchAll(/(?:href|src)="(\/[^"#?]*)(?:[#?][^"]*)?"/g)) {
-    let target = join(root, decodeURIComponent(m[1]));
-    if (m[1].endsWith("/")) target = join(target, "index.html");
+    // /s/<nome> é reescrito para /site/ pelo _redirects (sites publicados das clientes)
+    let target = join(root, /^\/s\/[a-z0-9-]+\/?$/.test(m[1]) ? "/site/" : decodeURIComponent(m[1]));
+    if (target.endsWith("/") || /^\/s\//.test(m[1]) || m[1].endsWith("/")) target = target.endsWith("index.html") ? target : join(target, "index.html");
     check(existsSync(target), file, `link interno quebrado: ${m[1]}`);
   }
 

@@ -50,6 +50,11 @@
       : "(" + d.slice(0, 2) + ") " + d.slice(2, 6) + "-" + d.slice(6);
   }
 
+  function ehGrupo(lista, i) {
+    var s = lista[i], prox = lista[i + 1];
+    return Boolean(s && !s.detalhe && prox && prox.detalhe);
+  }
+
   function montar(dados) {
     pedido = dados.pedido;
     var m = dados.material;
@@ -82,7 +87,10 @@
     $("[data-galeria-secao]").hidden = fotos.length < 2;
 
     var lista = $("[data-servicos]");
-    (m.servicos || []).forEach(function (s) {
+    var todos = m.servicos || [];
+    todos.forEach(function (s, i) {
+      // Item sem preço seguido de serviço com preço = título de grupo (ex.: "Cílios")
+      if (ehGrupo(todos, i)) { lista.appendChild(el("h3", "d-services__grupo", s.nome)); return; }
       var art = el("article", "d-service");
       art.appendChild(el("h3", null, s.nome));
       var partes = String(s.detalhe || "").split(" · ");
@@ -267,7 +275,7 @@
   function montarAgenda(m) {
     var form = $("form[data-booking]");
     if (!form || !window.BelezaAgenda) return;
-    var servicos = (m.servicos || []).map(function (s) { return s.nome; });
+    var servicos = (m.servicos || []).filter(function (s, i, todos) { return !ehGrupo(todos, i); }).map(function (s) { return s.nome; });
     if (!servicos.length || (modoSite && !whatsappNegocio)) {
       document.querySelectorAll("[data-book]").forEach(function (b) { b.hidden = true; });
       return;

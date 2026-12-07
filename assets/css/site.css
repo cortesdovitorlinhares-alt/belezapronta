@@ -441,3 +441,12 @@
 .servico-linha label { display: grid; gap: .2rem; font-size: .85rem; }
 .servico-linha .servico-linha__nome { grid-column: 1 / -1; }
 .servico-linha__remover { grid-column: 1 / -1; justify-self: end; padding: .3rem .8rem; min-height: 40px; font-size: .85rem; }
+
+/* Sites das clientes: título de grupo de serviços (item sem preço) */
+.d-services__grupo { grid-column: 1 / -1; margin: .75rem 0 -.25rem; font-size: 1.15rem; letter-spacing: .02em; opacity: .9; }
+
+/* Página inicial: sites de clientes reais */
+.clientes-reais__head { margin-top: 3rem; }
+.clientes-reais__titulo { font-size: clamp(1.4rem, 3vw, 1.9rem); margin: .3rem 0; }
+.demo-card--real .demo-card__body { padding-top: 1.5rem; }
+.demo-card__tag--real { position: static; display: inline-block; margin-bottom: .6rem; }
