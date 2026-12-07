@@ -57,7 +57,7 @@ function textoAviso(p, acompanharUrl) {
     `Pagamento: ${p.modo_pagamento === "api" ? "checkout do Asaas ligado ao pedido (confirmação automática)" : "emita uma cobrança no Asaas com o número deste pedido"}`,
     "",
     `Nome: ${p.nome}`,
-    `Negócio: ${p.negocio}`,
+    `Negócio: ${p.negocio || "informado depois, no envio do material"}`,
     `WhatsApp: ${p.whatsapp}`,
     `E-mail: ${p.email || "não informado"}`,
     `Instagram: ${p.instagram || "não informado"}`,
@@ -98,9 +98,9 @@ export async function onRequestPost({ request, env, waitUntil }) {
 
   const campos = {};
   if (nome.length < 2) campos.nome = "Informe seu nome.";
-  if (negocio.length < 2) campos.negocio = "Escolha o seu tipo de trabalho.";
   if (!whatsapp) campos.whatsapp = "Informe um WhatsApp com DDD, por exemplo (85) 99999-9999.";
-  if (email && !EMAIL.test(email)) campos.email = "Confira o e-mail.";
+  if (!email) campos.email = "Informe seu e-mail: é por ele que você recebe o link do pedido.";
+  else if (!EMAIL.test(email)) campos.email = "Confira o e-mail.";
   if (extensao && !EXTENSOES.includes(extensao)) campos.extensao = "Escolha a terminação do domínio.";
   if (corpo.aceite !== true) campos.aceite = "Confirme que leu as condições.";
 
@@ -172,7 +172,7 @@ export async function onRequestPost({ request, env, waitUntil }) {
   pedido.status = "aguardando_pagamento";
 
   const aviso = tentarAviso(env, {
-    assunto: `Novo pedido ${pedido.id} — ${nome} (${negocio})`,
+    assunto: `Novo pedido ${pedido.id} — ${nome}${negocio ? ` (${negocio})` : ""}`,
     texto: textoAviso(pedido, urlsDoPedido(origem, pedido.id, token).acompanhar),
     responderPara: pedido.email || undefined
   });

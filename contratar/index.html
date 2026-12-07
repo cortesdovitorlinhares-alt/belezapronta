@@ -8,11 +8,11 @@
   <meta name="theme-color" content="#4a1f3d">
   <link rel="canonical" href="https://belezapronta.pages.dev/contratar/">
   <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/assets/css/base.css?v=20261209u">
-  <link rel="stylesheet" href="/assets/css/site.css?v=20261209u">
-  <script src="/assets/js/whatsapp.js?v=20261209u" defer></script>
-  <script src="/assets/js/contratar.js?v=20261209u" defer></script>
-  <script src="/assets/js/main.js?v=20261209u" defer></script>
+  <link rel="stylesheet" href="/assets/css/base.css?v=20261209w">
+  <link rel="stylesheet" href="/assets/css/site.css?v=20261209w">
+  <script src="/assets/js/whatsapp.js?v=20261209w" defer></script>
+  <script src="/assets/js/contratar.js?v=20261209w" defer></script>
+  <script src="/assets/js/main.js?v=20261209w" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
@@ -40,7 +40,7 @@
             <div class="option option--fixed">
               <div>
                 <strong>Plano Inicial</strong>
-                <span>Página personalizada, serviços e preços, agendamento pelo WhatsApp, galeria e 1 rodada de ajustes.</span>
+                <span>Página personalizada, serviços e preços, agendamento pelo WhatsApp, galeria, prévia na hora e 1 rodada de ajustes.</span>
               </div>
               <span class="option__price" data-preco="plano">R$ 197</span>
             </div>
@@ -102,41 +102,17 @@
               <span class="field__error" id="whatsapp-cliente-erro" aria-live="polite"></span>
             </div>
             <div class="field">
-              <label for="email-cliente">E-mail <small>(opcional)</small></label>
-              <input type="email" id="email-cliente" name="email" autocomplete="email" maxlength="150" aria-describedby="email-cliente-erro">
+              <label for="email-cliente">E-mail <small>(para receber o link do seu pedido)</small></label>
+              <input type="email" id="email-cliente" name="email" autocomplete="email" maxlength="150" aria-describedby="email-cliente-erro" required>
               <span class="field__error" id="email-cliente-erro" aria-live="polite"></span>
-            </div>
-            <div class="field">
-              <label for="negocio">Seu trabalho</label>
-              <select id="negocio" name="negocio" aria-describedby="negocio-erro" required>
-                <option value="">Escolha uma opção</option>
-                <option>Manicure / nail designer</option>
-                <option>Lash designer</option>
-                <option>Cabeleireira</option>
-                <option>Salão de beleza</option>
-                <option>Sobrancelhas / design</option>
-                <option>Estética / outro</option>
-              </select>
-              <span class="field__error" id="negocio-erro" aria-live="polite"></span>
-            </div>
-            <div class="field">
-              <label for="instagram">Instagram <small>(opcional)</small></label>
-              <input type="text" id="instagram" name="instagram" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="@seuperfil" maxlength="40">
             </div>
           </fieldset>
 
           <div class="checkout__box checkout__terms">
-            <h2 class="checkout__terms-title">Condições principais</h2>
-            <ul>
-              <li>A prévia aparece na hora em que você envia o material. A publicação acontece depois do pagamento confirmado e da sua aprovação.</li>
-              <li>Antes de publicar, você vê uma prévia e pode pedir 1 rodada de ajustes.</li>
-              <li>Domínio: se o nome deixar de estar livre antes do registro, combinamos outro nome ou devolvemos o valor do domínio.</li>
-              <li>Desistência em até 7 dias após o pagamento: devolução integral.</li>
-              <li>A posição da página no Google depende do Google e não é garantida.</li>
-            </ul>
+            <p class="checkout__terms-resumo">Prévia na hora · No ar em até 3 dias úteis após a aprovação · Desistência em até 7 dias com devolução integral.</p>
             <label class="checkout__accept" for="aceite">
               <input type="checkbox" id="aceite" name="aceite" value="sim" aria-describedby="aceite-erro" required>
-              Li e concordo com as condições acima.
+              Li e aceito os <a href="/termos/" target="_blank" rel="noopener noreferrer">termos de uso</a>.
             </label>
             <span class="field__error" id="aceite-erro" aria-live="polite"></span>
           </div>
@@ -202,7 +178,7 @@
 
   <footer class="site-footer">
     <div class="container">
-      <p class="site-footer__bottom">© <span data-year>2026</span> BelezaPronta.</p>
+      <p class="site-footer__bottom">© <span data-year>2026</span> BelezaPronta. <a href="/termos/">Termos de uso</a> · <a href="/privacidade/">Política de privacidade</a></p>
     </div>
   </footer>
 </body>

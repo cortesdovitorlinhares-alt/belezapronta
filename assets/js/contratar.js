@@ -29,8 +29,6 @@
     name: form.querySelector("#nome"),
     whatsapp: form.querySelector("#whatsapp-cliente"),
     email: form.querySelector("#email-cliente"),
-    business: form.querySelector("#negocio"),
-    instagram: form.querySelector("#instagram"),
     accept: form.querySelector("#aceite"),
     total: form.querySelector("[data-total]"),
     totalNote: form.querySelector("[data-total-note]"),
@@ -133,7 +131,7 @@
     if (err) err.textContent = message || "";
   }
 
-  var CAMPOS = { nome: "name", whatsapp: "whatsapp", email: "email", negocio: "business", dominio: "domainName", aceite: "accept" };
+  var CAMPOS = { nome: "name", whatsapp: "whatsapp", email: "email", dominio: "domainName", aceite: "accept" };
 
   function validate() {
     var first = null;
@@ -143,8 +141,7 @@
     check(el.name, el.name.value.trim().length < 2 ? "Informe seu nome." : "");
     check(el.whatsapp, normalizeWhatsapp(el.whatsapp.value) ? "" : "Informe um WhatsApp com DDD, por exemplo (85) 99999-9999.");
     var mail = el.email.value.trim();
-    check(el.email, mail && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(mail) ? "Confira o e-mail." : "");
-    check(el.business, el.business.value ? "" : "Escolha o seu tipo de trabalho.");
+    check(el.email, !mail ? "Informe seu e-mail: é por ele que você recebe o link do pedido." : (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(mail) ? "Confira o e-mail." : ""));
     check(el.accept, el.accept.checked ? "" : "Confirme que leu as condições.");
     return first;
   }
@@ -219,9 +216,7 @@
     }
     linhas.push("• Total: " + money(p.total));
     if (p.manutencao) linhas.push("• Quero a manutenção mensal (R$ 39/mês, no cartão)");
-    linhas.push("", "• Nome: " + el.name.value.trim(), "• Trabalho: " + el.business.value);
-    var ig = el.instagram.value.trim();
-    if (ig) linhas.push("• Instagram: " + ig);
+    linhas.push("", "• Nome: " + el.name.value.trim());
     return linhas.join("\n");
   }
 
@@ -329,8 +324,6 @@
         nome: el.name.value.trim(),
         whatsapp: el.whatsapp.value,
         email: el.email.value.trim(),
-        negocio: el.business.value,
-        instagram: el.instagram.value.trim(),
         extensao: extensaoEscolhida(),
         dominio: el.domain.checked ? normalizeDomain(el.domainName.value) : "",
         manutencao: el.maintenance.checked,
@@ -363,7 +356,7 @@
   el.submit.disabled = true;
   update();
   Promise.all([
-    import("/assets/data/catalogo.js?v=20261209u"),
+    import("/assets/data/catalogo.js?v=20261209w"),
     fetchJson("/api/status", {}, 5000)
   ]).then(function (res) {
     catalogo = res[0].default;

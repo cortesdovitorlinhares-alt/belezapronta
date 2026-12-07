@@ -7,7 +7,7 @@ pages_build_output_dir = "."
 compatibility_date = "2026-12-07"
 
 [vars]
-AVISO_EMAIL_DE = "BelezaPronta <onboarding@resend.dev>"
+AVISO_EMAIL_DE = "BelezaPronta <pedidos@belezapronta.com.br>"
 
 # Banco D1 com as tabelas de migrations/0001 e 0002
 [[d1_databases]]
