@@ -55,4 +55,4 @@ Opções gerais: `voz` (`pf_dora`, `pm_alex`, `pm_santa`), `velocidade` (1.0 a 1
 
 - Se o Cloudflare Pages publicar a raiz do repositório, os arquivos de `videos/` (roteiros e código, nunca os modelos nem os vídeos) também ficam acessíveis em `/videos/`. Nada de sensível, mas, se preferir, mova esta pasta para um repositório próprio.
 - Os modelos (`.modelos/`, cerca de 700 MB) e os vídeos (`saida/`) não vão para o Git.
-- Renderizar um vídeo de 30 s leva de 5 a 10 minutos numa máquina de 4 núcleos.
+- Gerar um vídeo de 30 s leva cerca de 2 minutos numa máquina de 4 núcleos.
