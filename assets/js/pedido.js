@@ -13,10 +13,17 @@
   var retorno = q.get("retorno") || "";
 
   // Sem parâmetros: tenta o último pedido deste aparelho
+  var doAparelho = false;
   if (!id || !token) {
     try {
       var salvo = JSON.parse(window.localStorage.getItem("bp:ultimo-pedido") || "null");
-      if (salvo && salvo.id && salvo.t) { id = salvo.id; token = salvo.t; }
+      if (salvo && salvo.id && salvo.t) { id = salvo.id; token = salvo.t; doAparelho = true; }
+    } catch (e) { /* sem armazenamento */ }
+  }
+  function lembrar(ok) {
+    try {
+      if (ok) window.localStorage.setItem("bp:ultimo-pedido", JSON.stringify({ id: id, t: token }));
+      else if (doAparelho) window.localStorage.removeItem("bp:ultimo-pedido");
     } catch (e) { /* sem armazenamento */ }
   }
 
@@ -172,6 +179,7 @@
       .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, status: r.status, d: d }; }); })
       .then(function (r) {
         if (r.ok && r.d && r.d.pedido) {
+          lembrar(true); // o link que funcionou fica salvo neste aparelho
           mostrar(r.d.pedido);
           // Logo depois do pagamento, confere de novo por alguns minutos
           if (r.d.pedido.status === "aguardando_pagamento" && tentativas < 40) setTimeout(consultar, tentativas < 12 ? 5000 : 15000);
@@ -179,7 +187,8 @@
           falha("O acompanhamento online ainda não está ativo. Fale com a gente no WhatsApp com o número do seu pedido: " + id + ".");
           $("[data-novo]").hidden = true;
         } else {
-          falha("Confira se o link está completo. Ele chega na página de pagamento e fica salvo neste aparelho.");
+          lembrar(false);
+          falha("Este link não vale mais (um link novo foi gerado) ou está incompleto. Peça o link atualizado à BelezaPronta pelo WhatsApp.");
         }
       })
       .catch(function () {
