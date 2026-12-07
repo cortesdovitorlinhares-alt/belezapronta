@@ -7,10 +7,10 @@
   <meta name="description" content="Envie as fotos e as informações do seu negócio para a criação do seu site profissional com a BelezaPronta.">
   <meta name="robots" content="noindex">
   <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/assets/css/base.css?v=20261209d">
-  <link rel="stylesheet" href="/assets/css/site.css?v=20261209d">
-  <script src="/assets/js/whatsapp.js?v=20261209d" defer></script>
-  <script src="/assets/js/material.js?v=20261209d" defer></script>
+  <link rel="stylesheet" href="/assets/css/base.css?v=20261209e">
+  <link rel="stylesheet" href="/assets/css/site.css?v=20261209e">
+  <script src="/assets/js/whatsapp.js?v=20261209e" defer></script>
+  <script src="/assets/js/material.js?v=20261209e" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
@@ -76,8 +76,13 @@
 
         <fieldset class="checkout__box">
           <legend>Fotos</legend>
+          <div class="field" data-fotos-atuais-bloco hidden>
+            <p class="field__label">Fotos que já estão na sua página</p>
+            <ul class="fotos-atuais" data-fotos-atuais></ul>
+            <small>Toque em <strong>Remover</strong> só na foto que quer tirar. As outras continuam.</small>
+          </div>
           <div class="field">
-            <label for="fotos">Fotos do seu trabalho (até 6)</label>
+            <label for="fotos" data-fotos-label>Fotos do seu trabalho (até 6)</label>
             <input id="fotos" name="fotos" type="file" accept="image/*" multiple aria-describedby="fotos-ajuda">
             <small id="fotos-ajuda">A primeira foto vai no topo da página. As fotos são reduzidas no seu celular antes do envio (fica mais rápido).</small>
             <p class="checkout__hint" data-fotos-info role="status" aria-live="polite"></p>

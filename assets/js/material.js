@@ -49,11 +49,19 @@
     }).catch(function () { return arquivo; });
   }
 
+  function fotosMantidas() {
+    return form.querySelectorAll("input[name=manter]:checked").length;
+  }
+
+  function vagas() { return MAX_FOTOS - fotosMantidas(); }
+
   form.elements.fotos.addEventListener("change", function () {
     var lista = Array.prototype.slice.call(form.elements.fotos.files || []);
-    if (lista.length > MAX_FOTOS) {
-      fotosInfo.textContent = "Escolha no máximo " + MAX_FOTOS + " fotos. Vamos usar só as " + MAX_FOTOS + " primeiras.";
-      lista = lista.slice(0, MAX_FOTOS);
+    if (lista.length > vagas()) {
+      fotosInfo.textContent = vagas() > 0
+        ? "Cabem mais " + vagas() + " foto(s). Vamos usar só as " + vagas() + " primeiras."
+        : "Sua página já tem " + MAX_FOTOS + " fotos. Remova uma antes de adicionar outra.";
+      lista = lista.slice(0, Math.max(0, vagas()));
     } else {
       fotosInfo.textContent = lista.length ? "Preparando " + lista.length + " foto(s)…" : "";
     }
@@ -68,13 +76,15 @@
   // ---------- Disponibilidade e pedido ----------
 
   function checarDisponivel() {
-    fetch(form.action, { cache: "no-store" })
+    var url = form.action + (pedido ? "?pedido=" + encodeURIComponent(pedido) + "&t=" + encodeURIComponent(token) : "");
+    fetch(url, { cache: "no-store" })
       .then(function (r) { return r.ok ? r.json() : { ready: false }; })
       .then(function (d) {
         if (!d.ready) throw new Error();
         form.hidden = false;
         status.textContent = "";
-        if (pedido) preencherDoPedido();
+        if (d.anterior) preencherAnterior(d.anterior);
+        else if (pedido) preencherDoPedido();
       })
       .catch(function () {
         status.textContent = "O envio pelo site ainda não está disponível. Mande o material pelo WhatsApp" +
@@ -93,6 +103,43 @@
         }
       })
       .catch(function () { /* opcional */ });
+  }
+
+  // Reenvio: tudo já vem preenchido; a cliente só ajusta o que quiser.
+  function preencherAnterior(a) {
+    ["negocio", "apresentacao", "servicos", "whatsapp_negocio", "endereco", "horarios", "instagram", "contato", "detalhes"]
+      .forEach(function (k) { if (form.elements[k] && a[k]) form.elements[k].value = a[k]; });
+    var lista = document.querySelector("[data-fotos-atuais]");
+    (a.fotos || []).forEach(function (f, i) {
+      var li = document.createElement("li");
+      li.className = "fotos-atuais__item";
+      var img = document.createElement("img");
+      img.src = f.url; img.alt = "Foto " + (i + 1) + " enviada"; img.width = 160; img.height = 160; img.loading = "lazy";
+      var cb = document.createElement("input");
+      cb.type = "checkbox"; cb.name = "manter"; cb.value = f.chave; cb.checked = true; cb.hidden = true;
+      var btn = document.createElement("button");
+      btn.type = "button"; btn.className = "btn btn-outline fotos-atuais__btn"; btn.textContent = "Remover";
+      btn.setAttribute("aria-label", "Remover a foto " + (i + 1));
+      btn.addEventListener("click", function () {
+        cb.checked = !cb.checked;
+        li.classList.toggle("is-removida", !cb.checked);
+        btn.textContent = cb.checked ? "Remover" : "Desfazer";
+        btn.setAttribute("aria-label", (cb.checked ? "Remover" : "Manter") + " a foto " + (i + 1));
+        atualizarRotulo();
+      });
+      li.appendChild(img); li.appendChild(cb); li.appendChild(btn);
+      lista.appendChild(li);
+    });
+    if (a.fotos && a.fotos.length) {
+      document.querySelector("[data-fotos-atuais-bloco]").hidden = false;
+      atualizarRotulo();
+    }
+    status.textContent = "Seus dados já estão preenchidos. Mude só o que quiser e toque em Enviar.";
+  }
+
+  function atualizarRotulo() {
+    document.querySelector("[data-fotos-label]").textContent =
+      vagas() > 0 ? "Adicionar fotos novas (cabem mais " + vagas() + ")" : "Fotos novas (remova uma acima para adicionar)";
   }
 
   // ---------- Envio ----------
@@ -122,6 +169,10 @@
     ev.preventDefault();
     var primeiro = validar();
     if (primeiro) { document.getElementById(primeiro).focus(); return; }
+    if (fotosProntas.length > vagas()) {
+      fotosInfo.textContent = "São " + (fotosMantidas() + fotosProntas.length) + " fotos. O máximo é " + MAX_FOTOS + ": remova alguma.";
+      return;
+    }
     submit.disabled = true;
     status.textContent = "Enviando… (pode levar um minuto com fotos)";
     Promise.resolve(preparando).then(function () {
@@ -138,6 +189,8 @@
         }
         // Só aqui (servidor confirmou e o aviso foi aceito) dizemos "recebido".
         protocolo = r.d.protocolo;
+        // Com pedido: vai direto para a prévia, já atualizada.
+        if (r.d.pedido) { location.assign(verPrevia.href); return; }
         form.hidden = true;
         status.textContent = "Material recebido! Protocolo " + protocolo + (r.d.pedido ? " (pedido " + r.d.pedido + ")" : "") + ".";
         sucesso.hidden = false;

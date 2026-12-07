@@ -150,7 +150,7 @@ const DEMOS = [
     const { page } = await open(mobile, "/");
     let popups = 0;
     page.on("popup", () => popups++);
-    await page.locator(".hero__actions [data-whatsapp]").click();
+    await page.locator(".btn-outline-light[data-whatsapp]").click();
     const dlg = page.locator("#wa-dialog");
     assert(await dlg.isVisible(), "modal não abriu");
     const text = await dlg.locator("[data-wa-preview]").textContent();
@@ -335,11 +335,26 @@ const DEMOS = [
     await page.locator("#fotos").setInputFiles({ name: "foto.jpg", mimeType: "image/jpeg", buffer: Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 16, 74, 70, 73, 70, 0, 1]) });
     await page.locator("#autorizacao").check();
     await page.locator("#material-form button[type=submit]").click();
-    await page.waitForFunction(() => /Material recebido! Protocolo BM-/.test(document.querySelector("#material-status").textContent));
-    assert((await page.locator("#material-status").textContent()).includes(pedido.id), "protocolo sem o pedido");
+    // Envio confirmado: vai direto para a prévia do pedido
+    await page.waitForURL(new RegExp("/previa/\\?id=" + pedido.id));
+    await page.locator("[data-pagina]").waitFor();
     assert((await envCompleto.DB.prepare("SELECT COUNT(*) AS n FROM material_fotos").first()).n >= 1, "foto não foi guardada");
-    await page.locator("#material-whatsapp").click();
-    assert(/Protocolo: BM-/.test(await page.locator("#wa-dialog [data-wa-preview]").textContent()), "WhatsApp sem protocolo");
+
+    // Trocar fotos ou textos: volta com tudo preenchido, remove a foto e envia
+    await page.locator("[data-trocar]").click();
+    await page.locator("#material-form").waitFor();
+    await page.waitForFunction(() => document.querySelector("#negocio").value === "Studio Piloto");
+    assert((await page.locator("#servicos").inputValue()) === "Alongamento | R$ 120 | 2h", "serviços não vieram preenchidos");
+    assert((await page.locator("[data-fotos-atuais] li").count()) === 1, "foto anterior não apareceu");
+    await page.locator("[data-fotos-atuais] button").click();
+    assert(/Desfazer/.test(await page.locator("[data-fotos-atuais] button").textContent()), "botão não virou Desfazer");
+    await page.locator("#apresentacao").fill("Agora sem a foto");
+    await page.locator("#autorizacao").check();
+    await page.locator("#material-form button[type=submit]").click();
+    await page.waitForURL(/\/previa\//);
+    await page.locator("[data-pagina]").waitFor();
+    const ultimo = await envCompleto.DB.prepare("SELECT fotos, dados FROM materiais WHERE pedido_id = ? ORDER BY rowid DESC LIMIT 1").bind(pedido.id).first();
+    assert(JSON.parse(ultimo.fotos).length === 0 && /Agora sem a foto/.test(ultimo.dados), "reenvio não aplicou as mudanças");
     assert(problems.length === 0, problems.join("\n"));
     await page.close();
   });
@@ -401,7 +416,7 @@ const DEMOS = [
     await page.waitForFunction(() => /pronta\(s\)/.test(document.querySelector("[data-fotos-info]").textContent));
     await page.locator("#autorizacao").check();
     await page.locator("#material-form button[type=submit]").click();
-    await page.waitForFunction(() => /Material recebido! Protocolo BM-/.test(document.querySelector("#material-status").textContent));
+    await page.waitForURL(/\/previa\/\?id=/);
     const novos = fake.emails().slice(emailsAntes);
     assert(novos.some((e) => /Convite usado/.test(e.subject)), "aviso de convite usado não enviado");
     const aviso = novos.find((e) => /Material recebido BM-/.test(e.subject));
@@ -409,9 +424,7 @@ const DEMOS = [
     const tam = await envCompleto.DB.prepare("SELECT MAX(LENGTH(bytes)) AS t FROM material_fotos").first();
     if (FOTO.length > 20000) assert(tam.t < FOTO.length, `foto não foi reduzida no celular (${tam.t} ≥ ${FOTO.length})`);
 
-    // 3. prévia com o modelo escolhido
-    await page.locator("[data-ver-previa]").click();
-    await page.waitForURL(/\/previa\/\?id=/);
+    // 3. prévia com o modelo escolhido (o envio já abriu a prévia)
     await page.locator("[data-pagina]").waitFor();
     assert(await page.evaluate(() => document.body.classList.contains("demo--lash")), "modelo lash não aplicado");
     assert((await page.locator("[data-negocio]").textContent()) === "Maria Lash", "nome errado na prévia");
@@ -479,8 +492,9 @@ const DEMOS = [
     await ctx.route(/wa\.me/, (r) => { opened.push(r.request().url()); r.abort(); });
     const page = await ctx.newPage();
     await page.goto(base + "/");
-    const href = await page.locator(".hero__actions [data-whatsapp]").getAttribute("href");
-    assert(href.startsWith("https://wa.me/" + number + "?text="), "link do hero errado: " + href);
+    const href = await page.locator(".btn-outline-light[data-whatsapp]").getAttribute("href");
+    assert(href.startsWith("https://wa.me/" + number + "?text="), "link do WhatsApp errado: " + href);
+    assert((await page.locator(".hero__actions a").first().getAttribute("href")) === "/contratar/", "primeiro botão deveria levar à contratação");
     await page.goto(base + "/demos/manicure/");
     await page.locator("[data-whatsapp]").first().click();
     assert(await page.locator("#wa-dialog").isVisible(), "demo deveria continuar em modo demonstração");

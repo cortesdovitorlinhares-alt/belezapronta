@@ -331,7 +331,9 @@ const BASE_MATERIAL = {
 
 async function enviarMaterial(env, campos, fotos = [JPG]) {
   const form = new FormData();
-  for (const [k, v] of Object.entries(campos)) form.set(k, v);
+  for (const [k, v] of Object.entries(campos)) {
+    if (Array.isArray(v)) v.forEach((x) => form.append(k, x)); else form.set(k, v);
+  }
   for (const f of fotos) form.append("fotos", new Blob([f], { type: "image/jpeg" }), "foto.jpg");
   const tmp = new Request(ORIGEM + "/api/material", { method: "POST", body: form });
   const corpo = new Uint8Array(await tmp.arrayBuffer());
@@ -379,6 +381,47 @@ test("material: ligado ao pedido, fotos no D1, serviços organizados e link assi
     const vencido = new URL(link);
     vencido.searchParams.set("exp", String(Date.now() - 1000));
     assert.equal((await baixar(env, vencido.toString())).status, 404);
+  } finally { fake.restaurar(); }
+});
+
+test("material: reenvio vem preenchido, mantém só as fotos escolhidas e aceita fotos novas", async () => {
+  const env = ambienteCompleto();
+  const fake = instalarFetchFalso();
+  try {
+    const p = await pedidoPago(env, fake);
+    const FOTO2 = new Uint8Array([...JPG, 2]);
+    const FOTO3 = new Uint8Array([...JPG, 3]);
+    const NOVA = new Uint8Array([...JPG, 9]);
+    const primeiro = await enviarMaterial(env, { ...BASE_MATERIAL, pedido: p.pedido.id, t: p.token }, [JPG, FOTO2, FOTO3]);
+    assert.equal(primeiro.status, 201);
+
+    // GET com o link do pedido devolve os dados e as fotos para ajustar
+    const consultar = async (t) => {
+      const { ctx } = contexto(env, { url: `/api/material?pedido=${p.pedido.id}&t=${t}` });
+      return (await material.onRequestGet(ctx)).json();
+    };
+    assert.equal((await consultar(novoToken())).anterior, undefined);
+    const ant = (await consultar(p.token)).anterior;
+    assert.equal(ant.negocio, "Studio Ana");
+    assert.equal(ant.servicos, "Manicure | R$ 35 | 40 min\nEsmaltação em gel | R$ 70");
+    assert.equal(ant.instagram, "@studioana");
+    assert.equal(ant.fotos.length, 3);
+    assert.equal((await baixar(env, ant.fotos[1].url)).status, 200);
+
+    // Tira a foto 2, mantém 1 e 3, adiciona uma nova
+    const manter = [ant.fotos[0].chave, ant.fotos[2].chave];
+    const segundo = await enviarMaterial(env, { ...BASE_MATERIAL, pedido: p.pedido.id, t: p.token, manter }, [NOVA]);
+    assert.equal(segundo.status, 201, JSON.stringify(segundo.dados));
+    assert.equal(segundo.dados.fotos, 3);
+    const fotos = await env.DB.prepare("SELECT n, bytes FROM material_fotos WHERE protocolo = ? ORDER BY n").bind(segundo.dados.protocolo).all();
+    assert.deepEqual(fotos.results.map((f) => Array.from(new Uint8Array(f.bytes)).at(-1)), [7, 3, 9]);
+
+    // Foto de outro envio (não o último) ou demais fotos: recusa
+    const velha = await enviarMaterial(env, { ...BASE_MATERIAL, pedido: p.pedido.id, t: p.token, manter: [ant.fotos[1].chave] }, []);
+    assert.equal(velha.status, 409);
+    const atuais = (await consultar(p.token)).anterior.fotos.map((f) => f.chave);
+    const demais = await enviarMaterial(env, { ...BASE_MATERIAL, pedido: p.pedido.id, t: p.token, manter: atuais }, [JPG, JPG, JPG, JPG]);
+    assert.equal(demais.status, 400);
   } finally { fake.restaurar(); }
 });
 

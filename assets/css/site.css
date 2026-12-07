@@ -400,3 +400,11 @@
 .admin-pedido .order__badge:not([class*="is-"]) { background: var(--cream); }
 .previa-msg__titulo { font-size: clamp(1.6rem, 5vw, 2.2rem); margin: 0; }
 .previa .d-info li { grid-template-columns: 1fr; }
+
+/* Reenvio de material: fotos já enviadas */
+.fotos-atuais { list-style: none; margin: .5rem 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: .6rem; }
+.fotos-atuais__item { display: grid; gap: .35rem; }
+.fotos-atuais__item img { width: 100%; aspect-ratio: 1; height: auto; object-fit: cover; border-radius: 10px; display: block; }
+.fotos-atuais__item.is-removida img { opacity: .3; filter: grayscale(1); }
+.fotos-atuais__btn { padding: .35rem .5rem; font-size: .85rem; min-height: 40px; }
+.field__label { font-weight: 600; margin: 0; }

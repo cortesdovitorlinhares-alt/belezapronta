@@ -17,7 +17,7 @@ import { protocolo, linkAssinado } from "../_lib/seguranca.js";
 import { materialConfigurado, segredoLinks } from "../_lib/config.js";
 import { enviarAviso } from "../_lib/email.js";
 import { pedidoComToken, agoraIso, ETAPA } from "../_lib/pedidos.js";
-import { formatoDaFoto, lerServicos, LIMITE_FOTO, MAX_FOTOS } from "../_lib/material.js";
+import { formatoDaFoto, lerServicos, ultimoMaterial, LIMITE_FOTO, MAX_FOTOS } from "../_lib/material.js";
 
 const LIMITE_TOTAL = MAX_FOTOS * LIMITE_FOTO + 128 * 1024;
 const VALIDADE_LINK = 14 * 24 * 60 * 60 * 1000;
@@ -27,9 +27,46 @@ function valor(form, nome, max) {
   return typeof campo === "string" && campo.trim().length <= max ? campo.trim() : "";
 }
 
-export async function onRequestGet({ env }) {
+const VALIDADE_MINIATURA = 60 * 60 * 1000;
+
+function servicosEmTexto(servicos) {
+  return (servicos || []).map((s) => s.detalhe ? `${s.nome} | ${s.detalhe.split(" · ").join(" | ")}` : s.nome).join("\n");
+}
+
+export async function onRequestGet({ request, env }) {
   // 200 nos dois casos: o navegador só precisa saber se mostra o formulário.
-  return json({ ready: materialConfigurado(env) });
+  const ready = materialConfigurado(env);
+  const url = new URL(request.url);
+  const pedidoId = (url.searchParams.get("pedido") || "").toUpperCase();
+  const token = url.searchParams.get("t") || "";
+  if (!ready || !pedidoId) return json({ ready });
+
+  // Com o link do pedido: devolve o último envio para a cliente só ajustar.
+  const pedido = await pedidoComToken(env.DB, pedidoId, token);
+  if (!pedido) return json({ ready });
+  const m = await ultimoMaterial(env.DB, pedido.id);
+  if (!m) return json({ ready, etapa: pedido.etapa });
+  const segredo = await segredoLinks(env);
+  const fotos = await Promise.all(m.fotos.map(async (chave) => ({
+    chave, url: await linkAssinado(url.origin, "/api/material/foto", chave, segredo, VALIDADE_MINIATURA)
+  })));
+  const d = m.dados || {};
+  return json({
+    ready,
+    etapa: pedido.etapa,
+    anterior: {
+      negocio: d.negocio || m.negocio || "",
+      apresentacao: d.apresentacao || "",
+      servicos: servicosEmTexto(d.servicos),
+      whatsapp_negocio: d.whatsapp || "",
+      endereco: d.endereco || "",
+      horarios: d.horarios || "",
+      instagram: d.instagram ? "@" + d.instagram : "",
+      contato: m.email || "",
+      detalhes: d.observacoes || "",
+      fotos
+    }
+  });
 }
 
 export async function onRequestPost({ request, env }) {
@@ -57,6 +94,7 @@ export async function onRequestPost({ request, env }) {
   const pedidoId = valor(form, "pedido", 20).toUpperCase();
   const token = valor(form, "t", 64);
   const arquivos = form.getAll("fotos").filter((f) => typeof f !== "string" && f && f.size > 0);
+  const manter = [...new Set(form.getAll("manter").filter((k) => typeof k === "string" && /^BM-[A-Z0-9]{8}\/[1-9]$/.test(k)))];
 
   const campos = {};
   if (!dados.negocio) campos.negocio = "Informe o nome do negócio.";
@@ -66,7 +104,7 @@ export async function onRequestPost({ request, env }) {
   if (form.get("autorizacao") !== "sim") campos.autorizacao = "Confirme a autorização das fotos e informações.";
   if (Object.keys(campos).length) return json({ error: "Confira os campos destacados.", campos }, 400);
 
-  if (arquivos.length > MAX_FOTOS) return erro(`Envie no máximo ${MAX_FOTOS} fotos.`);
+  if (arquivos.length + manter.length > MAX_FOTOS) return erro(`Use no máximo ${MAX_FOTOS} fotos (as que ficaram + as novas).`);
   const fotos = [];
   for (const arq of arquivos) {
     if (arq.size > LIMITE_FOTO) return erro("Uma das fotos ficou grande demais. Tente de novo ou envie outra foto.");
@@ -83,16 +121,34 @@ export async function onRequestPost({ request, env }) {
     if (!pedido) return erro("Link do pedido inválido. Use o botão da página do seu pedido.", 403);
   }
 
+  // Fotos que a cliente manteve: só valem as do último envio deste pedido.
+  let mantidas = [];
+  if (manter.length) {
+    const anterior = pedido ? await ultimoMaterial(env.DB, pedido.id) : null;
+    if (!anterior || manter.some((k) => !anterior.fotos.includes(k))) {
+      return erro("As fotos anteriores mudaram. Recarregue a página e tente de novo.", 409);
+    }
+    mantidas = anterior.fotos.filter((k) => manter.includes(k));
+  }
+
   const proto = protocolo("BM");
   const agora = agoraIso();
-  const chaves = fotos.map((_, i) => `${proto}/${i + 1}`);
+  const total = mantidas.length + fotos.length;
+  const chaves = Array.from({ length: total }, (_, i) => `${proto}/${i + 1}`);
   const gravar = [
     env.DB.prepare(
       "INSERT INTO materiais (protocolo, pedido_id, criado_em, negocio, email, detalhes, fotos, dados) VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
     ).bind(proto, pedido ? pedido.id : null, agora, dados.negocio, email || "", dados.observacoes, JSON.stringify(chaves), JSON.stringify(dados)),
+    // Primeiro as fotos mantidas (copiadas do envio anterior), depois as novas
+    ...mantidas.map((k, i) => {
+      const [p, n] = k.split("/");
+      return env.DB.prepare(
+        "INSERT INTO material_fotos (protocolo, n, tipo, bytes, criado_em) SELECT ?, ?, tipo, bytes, ? FROM material_fotos WHERE protocolo = ? AND n = ?"
+      ).bind(proto, i + 1, agora, p, Number(n));
+    }),
     ...fotos.map((f, i) => env.DB.prepare(
       "INSERT INTO material_fotos (protocolo, n, tipo, bytes, criado_em) VALUES (?, ?, ?, ?, ?)"
-    ).bind(proto, i + 1, f.tipo, f.bytes, agora))
+    ).bind(proto, mantidas.length + i + 1, f.tipo, f.bytes, agora))
   ];
 
   try {

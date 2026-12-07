@@ -124,6 +124,9 @@
     }
     b.hidden = false;
     $("[data-pedido-link]").href = linkPedido();
+    var trocar = $("[data-trocar]");
+    trocar.href = "/enviar-material/?pedido=" + encodeURIComponent(id) + "&t=" + encodeURIComponent(token);
+    trocar.hidden = pedido.etapa === "aprovado" || pedido.etapa === "publicado";
     var aprovar = $("[data-aprovar]");
     if (pedido.etapa === "aprovado") {
       $("[data-barra-texto]").textContent = "Você aprovou esta prévia. Aguardando publicação.";
@@ -169,6 +172,7 @@
         pedido = r.d.pedido;
         $("[data-barra-texto]").textContent = "Prévia aprovada! Agora sua página está aguardando publicação.";
         botao.hidden = true;
+        $("[data-trocar]").hidden = true;
       })
       .catch(function (e) {
         $("[data-barra-texto]").textContent = e.message || "Não foi possível aprovar agora. Tente de novo.";
