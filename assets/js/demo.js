@@ -75,6 +75,8 @@
     var FIM = { "Manhã": 12 * 60, "Tarde": 18 * 60, "Noite": 22 * 60 };
     return list.filter(function (h) {
       if (FIM[h]) return FIM[h] > mins;
+      var periodo = /^(\d{2}):(\d{2})–(\d{2}):(\d{2})$/.exec(h);
+      if (periodo) return Number(periodo[3]) * 60 + Number(periodo[4]) > mins;
       var p = h.split(":");
       return Number(p[0]) * 60 + Number(p[1]) > mins;
     });
