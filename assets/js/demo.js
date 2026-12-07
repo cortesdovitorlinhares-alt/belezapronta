@@ -67,7 +67,10 @@
       if (toISO(d) === toISO(today())) {
         var now = new Date();
         var mins = now.getHours() * 60 + now.getMinutes();
+        // Períodos (sem horário exato) somem só quando terminam
+        var FIM = { "Manhã": 12 * 60, "Tarde": 18 * 60, "Noite": 22 * 60 };
         list = list.filter(function (h) {
+          if (FIM[h]) return FIM[h] > mins;
           var p = h.split(":");
           return Number(p[0]) * 60 + Number(p[1]) > mins;
         });
