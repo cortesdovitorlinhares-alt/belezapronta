@@ -24,6 +24,7 @@ import * as publicarAlteracoesApi from "../functions/api/pedidos/[id]/publicar-a
 import * as edicaoApi from "../functions/api/admin/pedidos/[id]/edicao.js";
 import * as siteApi from "../functions/api/sites/[slug]/index.js";
 import * as siteFoto from "../functions/api/sites/[slug]/foto.js";
+import * as novoLinkApi from "../functions/api/admin/pedidos/[id]/novo-link.js";
 import * as marcarPago from "../functions/api/admin/pedidos/[id]/pago.js";
 import * as foto from "../functions/api/material/foto.js";
 
@@ -715,5 +716,23 @@ test("site publicado: endereço automático, edição só com manutenção e 'Pu
     await chamar(edicaoApi, "POST", env, { url: `/api/admin/pedidos/${id}/edicao`, params: { id }, body: { dias: 0 }, headers: ADMIN(env) });
     assert.equal((await ver()).podeEditar, false);
     assert.equal((await publicarAlt()).status, 403);
+  } finally { fake.restaurar(); }
+});
+
+test("painel: novo link do pedido substitui o antigo", async () => {
+  const env = ambienteCompleto();
+  const fake = instalarFetchFalso();
+  try {
+    const usado = await usarConvite(env, await criarConvite(env));
+    const { id } = usado.dados.pedido;
+    const velho = usado.dados.token;
+    assert.equal((await chamar(novoLinkApi, "POST", env, { url: `/api/admin/pedidos/${id}/novo-link`, params: { id }, body: {} })).status, 401);
+    const r = await chamar(novoLinkApi, "POST", env, { url: `/api/admin/pedidos/${id}/novo-link`, params: { id }, body: {}, headers: ADMIN(env) });
+    assert.equal(r.status, 200);
+    const novo = new URL(r.dados.link).searchParams.get("t");
+    assert.match(novo, /^[a-f0-9]{48}$/);
+    const ver = (t) => chamar(pedidoGet, "GET", env, { url: `/api/pedidos/${id}?t=${t}`, params: { id } });
+    assert.equal((await ver(novo)).status, 200);
+    assert.notEqual((await ver(velho)).status, 200);
   } finally { fake.restaurar(); }
 });

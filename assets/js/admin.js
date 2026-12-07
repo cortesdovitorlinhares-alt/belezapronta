@@ -68,6 +68,23 @@
         card.appendChild(a);
       }
       var acoes = el("div", "admin-pedido__acoes");
+      var novo = el("button", "btn btn-outline", "Gerar novo link para a cliente");
+      novo.type = "button";
+      var novoMsg = el("p", "admin-pedido__det");
+      novo.addEventListener("click", function () {
+        novo.disabled = true;
+        api("/api/admin/pedidos/" + encodeURIComponent(p.id) + "/novo-link", { method: "POST", body: "{}" })
+          .then(function (r) {
+            novo.disabled = false;
+            if (!r.ok) { novoMsg.textContent = r.d.error || "Não foi possível gerar."; return; }
+            novoMsg.textContent = "Link novo (o antigo deixou de valer): ";
+            var zap = el("a", null, "enviar no WhatsApp dela");
+            zap.href = "https://wa.me/55" + p.whatsapp + "?text=" + encodeURIComponent("Oi! Aqui está o link do seu pedido na BelezaPronta: " + r.d.link);
+            zap.target = "_blank"; zap.rel = "noopener noreferrer";
+            novoMsg.appendChild(zap);
+            novoMsg.appendChild(document.createTextNode(" · " + r.d.link));
+          });
+      });
       if (p.materiais > 0) {
         var ver = el("a", "btn btn-outline", "Ver prévia");
         ver.href = "/previa/?id=" + encodeURIComponent(p.id) + "&admin=1";
@@ -149,6 +166,8 @@
         }
         acoes.appendChild(libMsg);
       }
+      acoes.appendChild(novo);
+      acoes.appendChild(novoMsg);
       card.appendChild(acoes);
       box.appendChild(card);
     });
