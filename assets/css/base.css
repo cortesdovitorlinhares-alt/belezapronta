@@ -1,0 +1,132 @@
+/* =========================================================
+   BelezaPronta — base compartilhada (site comercial + demos)
+   Sem dependências externas: fontes do sistema, sem CDN.
+   ========================================================= */
+
+:root {
+  --ink: #1f1720;
+  --ink-soft: #4d4250;
+  --plum: #4a1f3d;
+  --plum-deep: #2e1226;
+  --rose: #e9c9c3;
+  --rose-soft: #f6e8e4;
+  --gold: #b8925a;
+  --gold-dark: #8a6a3a;
+  --cream: #fbf7f2;
+  --white: #ffffff;
+  --line: #e8dfd6;
+  --success: #1f6f4a;
+
+  --font-serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, "Times New Roman", serif;
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+
+  --radius: 18px;
+  --radius-sm: 10px;
+  --shadow: 0 10px 30px rgba(46, 18, 38, .08);
+  --shadow-lg: 0 24px 60px rgba(46, 18, 38, .14);
+  --container: 1140px;
+  --focus: 0 0 0 3px var(--white), 0 0 0 6px var(--plum);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  line-height: 1.6;
+  color: var(--ink);
+  background: var(--cream);
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+img, svg { max-width: 100%; height: auto; display: block; }
+
+h1, h2, h3 {
+  font-family: var(--font-serif);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -.01em;
+  margin: 0 0 .5em;
+  color: var(--plum-deep);
+}
+h1 { font-size: clamp(2.1rem, 6vw, 3.6rem); }
+h2 { font-size: clamp(1.7rem, 4.2vw, 2.5rem); }
+h3 { font-size: 1.25rem; }
+p { margin: 0 0 1rem; }
+
+a { color: var(--plum); text-underline-offset: 3px; }
+a:hover { color: var(--plum-deep); }
+
+:focus-visible { outline: none; box-shadow: var(--focus); border-radius: 6px; }
+
+.container { width: min(100% - 2.5rem, var(--container)); margin-inline: auto; }
+
+.skip-link {
+  position: absolute; left: 1rem; top: -100px; z-index: 100;
+  background: var(--plum); color: var(--white); padding: .75rem 1rem; border-radius: var(--radius-sm);
+}
+.skip-link:focus { top: 1rem; color: var(--white); }
+
+.visually-hidden {
+  position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+.eyebrow {
+  display: inline-block;
+  font-size: .78rem; font-weight: 700; letter-spacing: .16em; text-transform: uppercase;
+  color: var(--gold-dark);
+  margin-bottom: .75rem;
+}
+
+/* ---------- Botões ---------- */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: .55rem;
+  min-height: 48px; padding: .8rem 1.5rem;
+  font: inherit; font-weight: 600; font-size: 1rem; line-height: 1.2;
+  border-radius: 999px; border: 1.5px solid transparent;
+  text-decoration: none; cursor: pointer;
+  transition: transform .15s ease, background-color .2s ease, box-shadow .2s ease, color .2s ease;
+}
+.btn:hover { transform: translateY(-1px); }
+.btn:active { transform: translateY(0); }
+.btn-primary { background: var(--plum); color: var(--white); box-shadow: 0 8px 20px rgba(74, 31, 61, .25); }
+.btn-primary:hover { background: var(--plum-deep); color: var(--white); }
+.btn-outline { background: transparent; color: var(--plum); border-color: var(--plum); }
+.btn-outline:hover { background: var(--plum); color: var(--white); }
+.btn-whatsapp { background: #1e7d4f; color: var(--white); }
+.btn-whatsapp:hover { background: #17633f; color: var(--white); }
+.btn-light { background: var(--white); color: var(--plum-deep); }
+.btn-light:hover { background: var(--rose-soft); color: var(--plum-deep); }
+.btn-block { width: 100%; }
+.btn svg { width: 20px; height: 20px; flex: none; }
+
+/* ---------- Modal de demonstração do WhatsApp ---------- */
+.wa-dialog {
+  width: min(100% - 2rem, 460px);
+  border: 0; border-radius: var(--radius); padding: 0;
+  box-shadow: var(--shadow-lg); color: var(--ink); background: var(--white);
+}
+.wa-dialog::backdrop { background: rgba(31, 23, 32, .55); }
+.wa-dialog__body { padding: 1.5rem; }
+.wa-dialog__badge {
+  display: inline-block; font-size: .75rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
+  background: #fff4d6; color: #6b4e00; padding: .25rem .6rem; border-radius: 999px; margin-bottom: .75rem;
+}
+.wa-dialog h2 { font-size: 1.4rem; }
+.wa-dialog__preview {
+  background: #e7f6ec; border-radius: 12px 12px 12px 2px; padding: .9rem 1rem; margin: 1rem 0;
+  white-space: pre-wrap; word-break: break-word; font-size: .95rem; color: #123524;
+}
+.wa-dialog__note { font-size: .88rem; color: var(--ink-soft); }
+.wa-dialog__actions { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1rem; }
+.wa-dialog__actions .btn { flex: 1 1 160px; }
+.wa-dialog__status { min-height: 1.4em; font-size: .88rem; color: var(--success); margin: .5rem 0 0; }

@@ -1,0 +1,14 @@
+{
+  "name": "belezapronta",
+  "version": "0.1.0",
+  "private": true,
+  "description": "BelezaPronta — páginas digitais personalizadas para profissionais da beleza (site estático para Cloudflare Pages).",
+  "scripts": {
+    "start": "python3 -m http.server 8080",
+    "test": "node tests/validate.mjs",
+    "test:e2e": "node tests/e2e.cjs"
+  },
+  "devDependencies": {
+    "axe-core": "^4.10.0"
+  }
+}
