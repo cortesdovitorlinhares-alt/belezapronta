@@ -291,3 +291,17 @@
   .option--fixed { grid-template-columns: 1fr; }
   .option .option__price { grid-column: -2; }
 }
+
+#material-form[hidden], #material-whatsapp[hidden] { display: none; }
+#material-form textarea {
+  display: block; width: 100%; min-height: 8rem; padding: .7rem .85rem; resize: vertical;
+  color: var(--ink); font: inherit; border: 1px solid var(--line); border-radius: var(--radius-sm);
+}
+#material-status { margin-top: 1rem; }
+#material-status:empty { display: none; }
+.checkout__price-list { margin: 0 0 1.4rem; }
+.checkout__price-list div {
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem .75rem;
+  padding: .65rem 0; border-bottom: 1px solid var(--line);
+}
+.checkout__price-list dd { margin: 0; font-weight: 700; color: var(--plum-deep); }

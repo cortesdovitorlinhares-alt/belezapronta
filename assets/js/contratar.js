@@ -155,6 +155,8 @@
     orderMessage = buildMessage();
     pay.querySelector("[data-order-id]").textContent = orderId;
     pay.querySelector("[data-pay-total]").textContent = money(total());
+    var material = pay.querySelector("[data-material-link]");
+    material.href = "/enviar-material/?pedido=" + encodeURIComponent(orderId);
 
     var ready = pay.querySelector("[data-pix-ready]");
     var missing = pay.querySelector("[data-pix-missing]");

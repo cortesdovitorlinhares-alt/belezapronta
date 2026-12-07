@@ -184,3 +184,21 @@ Rotina sugerida para cada cliente com manutenção:
 ## Licença
 
 Código proprietário da BelezaPronta. Todos os direitos reservados.
+
+## Envio de material pelo site
+
+A página `/enviar-material/` usa a função do Cloudflare Pages em `/api/material`.
+O formulário só fica disponível quando a função está configurada no endereço autorizado. Configure no Cloudflare Pages:
+
+- `MATERIAL_BUCKET`: binding R2 de um bucket privado. Desative a URL pública
+  do bucket e defina a expiração dos objetos após 14 dias.
+- `RESEND_API_KEY`: segredo do servidor para enviar os avisos pelo Resend.
+- `MATERIAL_FROM`: remetente validado no Resend.
+- `MATERIAL_TO`: e-mail que recebe os pedidos, na configuração do servidor.
+- `MATERIAL_ORIGIN`: origem HTTPS exata da vitrine, sem barra final.
+- `MATERIAL_WHATSAPP`: número comercial com DDI e DDD, em dígitos. É opcional.
+
+O e-mail leva o protocolo, os dados e links de acesso às fotos por até 14 dias.
+Quem tiver o link pode acessar a foto nesse período. O aviso pelo WhatsApp
+é opcional e precisa ser enviado pela cliente. O envio do material não
+confirma pagamento nem publica a página.
