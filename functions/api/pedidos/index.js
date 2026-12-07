@@ -100,7 +100,8 @@ export async function onRequestPost({ request, env, waitUntil }) {
   if (nome.length < 2) campos.nome = "Informe seu nome.";
   if (negocio.length < 2) campos.negocio = "Escolha o seu tipo de trabalho.";
   if (!whatsapp) campos.whatsapp = "Informe um WhatsApp com DDD, por exemplo (85) 99999-9999.";
-  if (email && !EMAIL.test(email)) campos.email = "Confira o e-mail.";
+  if (!email) campos.email = "Informe seu e-mail: é por ele que você recebe o link do pedido.";
+  else if (!EMAIL.test(email)) campos.email = "Confira o e-mail.";
   if (extensao && !EXTENSOES.includes(extensao)) campos.extensao = "Escolha a terminação do domínio.";
   if (corpo.aceite !== true) campos.aceite = "Confirme que leu as condições.";
 
