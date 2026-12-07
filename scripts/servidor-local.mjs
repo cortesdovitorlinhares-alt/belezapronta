@@ -42,6 +42,7 @@ http.createServer(async (req, res) => {
       return;
     }
     let caminho = decodeURIComponent(url.pathname);
+    if (/^\/s\/[^/]+\/?$/.test(caminho)) caminho = "/site/"; // como o _redirects do Cloudflare
     if (caminho.endsWith("/")) caminho += "index.html";
     const arquivo = join(raiz, normalize(caminho));
     const ok = arquivo.startsWith(raiz) && existsSync(arquivo) && statSync(arquivo).isFile();

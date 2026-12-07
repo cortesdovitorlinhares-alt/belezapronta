@@ -422,3 +422,7 @@
   .hero-carrossel > img { transition: none; }
   .hero-carrossel > img.is-ativa { animation: none; }
 }
+
+/* Site publicado */
+.site-publicado__rodape { text-align: center; padding: 1.5rem 1rem 2rem; font-size: .85rem; }
+.site-publicado__rodape a { color: inherit; opacity: .7; }

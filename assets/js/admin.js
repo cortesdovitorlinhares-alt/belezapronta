@@ -100,12 +100,12 @@
       }
       if (p.etapa === "aprovado" || p.etapa === "publicado") {
         var f = el("form", "admin-publicar");
-        var lab = el("label", null, "Endereço publicado");
+        var lab = el("label", null, "Endereço (deixe vazio para o automático /s/nome-do-negócio)");
         var inp = el("input");
-        inp.type = "url"; inp.required = true; inp.placeholder = "https://nome.pages.dev";
+        inp.type = "url"; inp.placeholder = "vazio = automático";
         inp.id = "url-" + p.id; lab.htmlFor = inp.id;
         if (p.url_publicada) inp.value = p.url_publicada;
-        var btn = el("button", "btn btn-primary", p.etapa === "publicado" ? "Atualizar endereço" : "Marcar como publicada");
+        var btn = el("button", "btn btn-primary", p.etapa === "publicado" ? "Atualizar endereço" : "Publicar site");
         btn.type = "submit";
         var msg = el("p", "field__error");
         f.appendChild(lab); f.appendChild(inp); f.appendChild(btn); f.appendChild(msg);
@@ -120,6 +120,34 @@
             });
         });
         acoes.appendChild(f);
+      }
+      if (p.etapa === "publicado") {
+        var ate = p.edicao_ate && new Date(p.edicao_ate) > new Date() ? new Date(p.edicao_ate) : null;
+        card.appendChild(el("p", "admin-pedido__det", ate
+          ? "Edição pela cliente liberada até " + ate.toLocaleDateString("pt-BR") + " (manutenção em dia)."
+          : "Edição pela cliente bloqueada (sem manutenção ativa)."));
+        var lib = el("button", "btn btn-outline", ate ? "Mensalidade paga: +30 dias de edição" : "Liberar edição por 30 dias");
+        lib.type = "button";
+        var libMsg = el("p", "field__error");
+        lib.addEventListener("click", function () {
+          lib.disabled = true;
+          api("/api/admin/pedidos/" + encodeURIComponent(p.id) + "/edicao", { method: "POST", body: JSON.stringify({ dias: 30 }) })
+            .then(function (r) {
+              lib.disabled = false;
+              if (!r.ok) { libMsg.textContent = r.d.error || "Não foi possível liberar."; return; }
+              atualizar();
+            });
+        });
+        acoes.appendChild(lib);
+        if (ate) {
+          var bloq = el("button", "btn btn-outline", "Encerrar edição");
+          bloq.type = "button";
+          bloq.addEventListener("click", function () {
+            api("/api/admin/pedidos/" + encodeURIComponent(p.id) + "/edicao", { method: "POST", body: JSON.stringify({ dias: 0 }) }).then(atualizar);
+          });
+          acoes.appendChild(bloq);
+        }
+        acoes.appendChild(libMsg);
       }
       card.appendChild(acoes);
       box.appendChild(card);

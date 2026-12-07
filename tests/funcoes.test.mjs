@@ -19,6 +19,11 @@ import * as webhook from "../functions/api/asaas/webhook.js";
 import * as dominio from "../functions/api/dominio.js";
 import * as status from "../functions/api/status.js";
 import * as material from "../functions/api/material.js";
+import { lerFoto } from "../functions/_lib/material.js";
+import * as publicarAlteracoesApi from "../functions/api/pedidos/[id]/publicar-alteracoes.js";
+import * as edicaoApi from "../functions/api/admin/pedidos/[id]/edicao.js";
+import * as siteApi from "../functions/api/sites/[slug]/index.js";
+import * as siteFoto from "../functions/api/sites/[slug]/foto.js";
 import * as marcarPago from "../functions/api/admin/pedidos/[id]/pago.js";
 import * as foto from "../functions/api/material/foto.js";
 
@@ -414,14 +419,21 @@ test("material: reenvio vem preenchido, mantém só as fotos escolhidas e aceita
     const segundo = await enviarMaterial(env, { ...BASE_MATERIAL, pedido: p.pedido.id, t: p.token, manter }, [NOVA]);
     assert.equal(segundo.status, 201, JSON.stringify(segundo.dados));
     assert.equal(segundo.dados.fotos, 3);
-    const fotos = await env.DB.prepare("SELECT n, bytes FROM material_fotos WHERE protocolo = ? ORDER BY n").bind(segundo.dados.protocolo).all();
-    assert.deepEqual(fotos.results.map((f) => Array.from(new Uint8Array(f.bytes)).at(-1)), [7, 3, 9]);
+    // Mantidas não são copiadas (economiza espaço): o envio novo aponta para elas
+    const novo = await env.DB.prepare("SELECT fotos FROM materiais WHERE protocolo = ?").bind(segundo.dados.protocolo).first();
+    const chaves = JSON.parse(novo.fotos);
+    assert.deepEqual(chaves.slice(0, 2), manter);
+    const finais = [];
+    for (const k of chaves) finais.push(Array.from((await lerFoto(env.DB, k)).bytes).at(-1));
+    assert.deepEqual(finais, [7, 3, 9]);
+    const novas = await env.DB.prepare("SELECT COUNT(*) AS n FROM material_fotos WHERE protocolo = ?").bind(segundo.dados.protocolo).first();
+    assert.equal(novas.n, 1);
 
     // Foto de outro envio (não o último) ou demais fotos: recusa
     const velha = await enviarMaterial(env, { ...BASE_MATERIAL, pedido: p.pedido.id, t: p.token, manter: [ant.fotos[1].chave] }, []);
     assert.equal(velha.status, 409);
     const atuais = (await consultar(p.token)).anterior.fotos.map((f) => f.chave);
-    const demais = await enviarMaterial(env, { ...BASE_MATERIAL, pedido: p.pedido.id, t: p.token, manter: atuais }, [JPG, JPG, JPG, JPG]);
+    const demais = await enviarMaterial(env, { ...BASE_MATERIAL, pedido: p.pedido.id, t: p.token, manter: atuais }, Array(10).fill(JPG));
     assert.equal(demais.status, 400);
   } finally { fake.restaurar(); }
 });
@@ -644,5 +656,64 @@ test("painel: marcar como pago manualmente libera a aprovação; exige senha e n
     assert.equal(linha.status, "pago");
     assert.ok(linha.pago_em);
     assert.equal((await chamar(env.ADMIN_TOKEN)).dados.jaPago, true);
+  } finally { fake.restaurar(); }
+});
+
+test("site publicado: endereço automático, edição só com manutenção e 'Publicar alterações'", async () => {
+  const env = ambienteCompleto();
+  const fake = instalarFetchFalso();
+  try {
+    const usado = await usarConvite(env, await criarConvite(env));
+    const { id } = usado.dados.pedido;
+    const t = usado.dados.token;
+    const JSONH = { Origin: ORIGEM, "Content-Type": "application/json" };
+    const ver = async () => (await chamar(pedidoGet, "GET", env, { url: `/api/pedidos/${id}?t=${t}`, params: { id } })).dados.pedido;
+    const publicarAlt = () => chamar(publicarAlteracoesApi, "POST", env, { url: `/api/pedidos/${id}/publicar-alteracoes`, params: { id }, body: { t }, headers: JSONH });
+    const site = (slug) => chamar(siteApi, "GET", env, { url: `/api/sites/${slug}`, params: { slug } });
+
+    const m1 = await enviarMaterial(env, { ...BASE_MATERIAL, negocio: "Estúdio Nay Linhares", pedido: id, t }, [JPG]);
+    assert.equal(m1.status, 201);
+    assert.equal((await publicarAlt()).status, 409, "antes de aprovar não publica alterações");
+    await chamar(aprovarApi, "POST", env, { url: `/api/pedidos/${id}/aprovar`, params: { id }, body: { t }, headers: JSONH });
+    assert.equal((await ver()).materialPublicado, m1.dados.protocolo);
+
+    // Publicar sem endereço: cria /s/<nome-do-negocio>
+    const pub = await chamar(adminPublicar, "POST", env, { url: `/api/admin/pedidos/${id}/publicar`, params: { id }, body: {}, headers: ADMIN(env) });
+    assert.equal(pub.status, 200, JSON.stringify(pub.dados));
+    assert.match(pub.dados.pedido.urlPublicada, /\/s\/estudio-nay-linhares$/);
+    const s1 = await site("estudio-nay-linhares");
+    assert.equal(s1.status, 200);
+    assert.equal(s1.dados.material.negocio, "Estúdio Nay Linhares");
+    assert.equal(s1.dados.material.observacoes, undefined);
+    const fotoUrl = new URL(s1.dados.fotos[0]);
+    const f = await siteFoto.onRequestGet(contexto(env, { url: fotoUrl.pathname + fotoUrl.search, params: { slug: "estudio-nay-linhares" } }).ctx);
+    assert.equal(f.status, 200);
+    assert.equal((await site("nao-existe")).status, 404);
+
+    // Publicado e sem manutenção: edição bloqueada
+    let p = await ver();
+    assert.equal(p.podeEditar, false);
+    assert.equal((await enviarMaterial(env, { ...BASE_MATERIAL, negocio: "Novo nome", pedido: id, t }, [JPG])).status, 403);
+
+    // Mensalidade paga: painel libera 30 dias
+    const lib = await chamar(edicaoApi, "POST", env, { url: `/api/admin/pedidos/${id}/edicao`, params: { id }, body: { dias: 30 }, headers: ADMIN(env) });
+    assert.equal(lib.status, 200);
+    assert.equal(lib.dados.pedido.podeEditar, true);
+
+    // Edita: o site no ar só muda depois de "Publicar alterações"
+    const m2 = await enviarMaterial(env, { ...BASE_MATERIAL, negocio: "Novo nome", pedido: id, t }, [JPG]);
+    assert.equal(m2.status, 201);
+    assert.equal((await site("estudio-nay-linhares")).dados.material.negocio, "Estúdio Nay Linhares");
+    const alt = await publicarAlt();
+    assert.equal(alt.status, 200);
+    assert.equal(alt.dados.pedido.materialPublicado, m2.dados.protocolo);
+    assert.equal((await site("estudio-nay-linhares")).dados.material.negocio, "Novo nome");
+    assert.equal((await publicarAlt()).dados.semMudancas, true);
+    assert.ok(fake.emails().some((e) => /Site atualizado pela cliente/.test(e.subject)));
+
+    // Encerrar a edição volta a bloquear
+    await chamar(edicaoApi, "POST", env, { url: `/api/admin/pedidos/${id}/edicao`, params: { id }, body: { dias: 0 }, headers: ADMIN(env) });
+    assert.equal((await ver()).podeEditar, false);
+    assert.equal((await publicarAlt()).status, 403);
   } finally { fake.restaurar(); }
 });

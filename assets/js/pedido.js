@@ -146,10 +146,11 @@
     }
     var temPrevia = p.etapa === "material_recebido" || p.etapa === "aprovado" || p.etapa === "publicado";
     var previa = $("[data-ver-previa]");
-    previa.hidden = !temPrevia || p.etapa === "publicado";
+    previa.hidden = !temPrevia || (p.etapa === "publicado" && !p.podeEditar);
     previa.href = "/previa/?id=" + encodeURIComponent(p.id) + "&t=" + encodeURIComponent(token);
-    material.hidden = p.etapa === "aprovado" || p.etapa === "publicado";
-    material.textContent = p.etapa === "material_pendente" ? "Enviar fotos e informações" : "Enviar o material de novo";
+    material.hidden = !p.podeEditar;
+    material.textContent = p.etapa === "material_pendente" ? "Enviar fotos e informações"
+      : p.etapa === "publicado" ? "Editar meu site" : "Trocar fotos ou textos";
     material.className = "btn btn-block " + (p.etapa === "material_pendente" ? "btn-primary" : "btn-outline");
     material.href = "/enviar-material/?pedido=" + encodeURIComponent(p.id) + "&t=" + encodeURIComponent(token);
     var pub = $("[data-publicada]");

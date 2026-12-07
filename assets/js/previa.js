@@ -11,6 +11,9 @@
   var id = (q.get("id") || "").toUpperCase();
   var token = q.get("t") || "";
   var admin = q.get("admin") === "1";
+  // Modo site publicado: /s/<endereço> (mesma montagem, sem barra de aprovação)
+  var modoSite = document.body.hasAttribute("data-site");
+  var slug = modoSite ? (location.pathname.split("/")[2] || "").toLowerCase() : "";
   var senha = "";
   try { senha = window.sessionStorage.getItem("bp:admin") || ""; } catch (e) { /* sem armazenamento */ }
 
@@ -20,6 +23,7 @@
     salao: { classe: "demo--salao", kicker: "Salão de beleza" }
   };
   var pedido = null;
+  var ultimoProtocolo = "";
   var whatsappNegocio = "";
 
   function el(tag, classe, texto) {
@@ -109,7 +113,19 @@
     item("Instagram", m.instagram ? "@" + m.instagram : "");
 
     $("[data-pagina]").hidden = false;
+    if (modoSite) { ligarAgendamento(m.negocio); return; }
+    ultimoProtocolo = m.protocolo || "";
     barra();
+  }
+
+  // No site publicado, os botões abrem o WhatsApp da profissional de verdade.
+  function ligarAgendamento(negocio) {
+    document.querySelectorAll("[data-agendar]").forEach(function (a) {
+      if (!whatsappNegocio) { a.hidden = true; return; }
+      a.href = "https://wa.me/55" + whatsappNegocio + "?text=" +
+        encodeURIComponent("Olá! Vi o site " + negocio + " e quero agendar um horário.");
+      a.target = "_blank"; a.rel = "noopener noreferrer";
+    });
   }
 
   // Topo com as fotos se alternando (troca suave + leve zoom).
@@ -174,14 +190,28 @@
     $("[data-pedido-link]").href = linkPedido();
     var trocar = $("[data-trocar]");
     trocar.href = "/enviar-material/?pedido=" + encodeURIComponent(id) + "&t=" + encodeURIComponent(token);
-    trocar.hidden = pedido.etapa === "aprovado" || pedido.etapa === "publicado";
+    trocar.hidden = !pedido.podeEditar;
+    trocar.textContent = pedido.etapa === "publicado" ? "Editar meu site" : "Trocar fotos ou textos";
     var aprovar = $("[data-aprovar]");
-    if (pedido.etapa === "aprovado") {
-      $("[data-barra-texto]").textContent = "Você aprovou esta prévia. Aguardando publicação.";
+    var publicarAlt = $("[data-publicar-alteracoes]");
+    var pendentes = Boolean(ultimoProtocolo && pedido.materialPublicado && ultimoProtocolo !== pedido.materialPublicado);
+    publicarAlt.hidden = true;
+    $("[data-ajustes]").hidden = pedido.etapa === "publicado" && pedido.podeEditar;
+    if (pedido.etapa === "aprovado" || pedido.etapa === "publicado") {
       aprovar.hidden = true;
-    } else if (pedido.etapa === "publicado") {
-      $("[data-barra-texto]").textContent = "Sua página já foi publicada.";
-      aprovar.hidden = true;
+      var noAr = pedido.etapa === "publicado";
+      if (pendentes && pedido.podeEditar) {
+        $("[data-barra-texto]").textContent = noAr
+          ? "Esta versão tem alterações que ainda não estão no ar."
+          : "Esta versão tem alterações. Publique para valer no seu site.";
+        publicarAlt.hidden = false;
+      } else if (noAr) {
+        $("[data-barra-texto]").textContent = pedido.podeEditar
+          ? "Esta é a versão que está no ar."
+          : "Esta é a versão que está no ar. A edição faz parte da manutenção mensal.";
+      } else {
+        $("[data-barra-texto]").textContent = "Você aprovou esta prévia. Aguardando publicação.";
+      }
     } else if (pedido.tipo !== "cortesia" && pedido.status !== "pago") {
       $("[data-barra-texto]").textContent = "A aprovação fica disponível depois da confirmação do pagamento.";
       aprovar.disabled = true;
@@ -191,7 +221,7 @@
   // Botões de agendamento: na prévia não abrem o WhatsApp da cliente.
   document.addEventListener("click", function (ev) {
     var a = ev.target.closest ? ev.target.closest("[data-agendar]") : null;
-    if (!a) return;
+    if (!a || modoSite) return;
     ev.preventDefault();
     $("[data-aviso-agendar]").textContent = whatsappNegocio
       ? "Na página publicada, este botão abre o WhatsApp " + telefone(whatsappNegocio) + " com a mensagem de agendamento."
@@ -200,13 +230,38 @@
     if (contato) contato.scrollIntoView({ block: "start" });
   });
 
-  $("[data-ajustes]").addEventListener("click", function (ev) {
+  function ao(sel, fn) { var n = $(sel); if (n) n.addEventListener("click", fn); }
+
+  ao("[data-publicar-alteracoes]", function () {
+    var botao = $("[data-publicar-alteracoes]");
+    botao.disabled = true;
+    $("[data-barra-texto]").textContent = "Publicando…";
+    fetch("/api/pedidos/" + encodeURIComponent(id) + "/publicar-alteracoes", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ t: token })
+    }).then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+      .then(function (r) {
+        botao.disabled = false;
+        if (!r.ok) throw new Error(r.d.error || "");
+        pedido = r.d.pedido;
+        barra();
+        $("[data-barra-texto]").textContent = pedido.etapa === "publicado"
+          ? "Pronto! Seu site já está com as alterações." : "Alterações salvas. Elas entram no ar na publicação.";
+      })
+      .catch(function (e) {
+        $("[data-barra-texto]").textContent = e.message || "Não foi possível publicar agora. Tente de novo.";
+        botao.disabled = false;
+      });
+  });
+
+  ao("[data-ajustes]", function (ev) {
     ev.preventDefault();
     var msg = "Olá! Vi a prévia da minha página (pedido " + id + ") e quero pedir estes ajustes: ";
     if (window.BelezaWhatsApp) window.BelezaWhatsApp.open(msg, ev.currentTarget);
   });
 
-  $("[data-aprovar]").addEventListener("click", function () {
+  ao("[data-aprovar]", function () {
     var botao = $("[data-aprovar]");
     botao.disabled = true;
     $("[data-barra-texto]").textContent = "Enviando aprovação…";
@@ -220,7 +275,8 @@
         pedido = r.d.pedido;
         $("[data-barra-texto]").textContent = "Prévia aprovada! Agora sua página está aguardando publicação.";
         botao.hidden = true;
-        $("[data-trocar]").hidden = true;
+        barra();
+        $("[data-barra-texto]").textContent = "Prévia aprovada! Agora sua página está aguardando publicação.";
       })
       .catch(function (e) {
         $("[data-barra-texto]").textContent = e.message || "Não foi possível aprovar agora. Tente de novo.";
@@ -229,6 +285,17 @@
   });
 
   // ---------- Início ----------
+
+  if (modoSite) {
+    fetch("/api/sites/" + encodeURIComponent(slug), { cache: "no-cache" })
+      .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+      .then(function (r) {
+        if (!r.ok) { mensagem("Página não encontrada", "Confira o endereço.", null); return; }
+        montar(r.d);
+      })
+      .catch(function () { mensagem("Sem conexão", "Verifique a internet e recarregue a página.", null); });
+    return;
+  }
 
   if (!/^BP-[A-Z0-9]{8}$/.test(id) || (!admin && !/^[a-f0-9]{48}$/.test(token))) {
     mensagem("Link incompleto", "Abra a prévia pelo botão da página do seu pedido.", null);

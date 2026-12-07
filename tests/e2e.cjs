@@ -46,6 +46,7 @@ function startServer(env) {
       catch (e) { console.error(e); res.writeHead(500); res.end(String(e)); return; }
       res.writeHead(404); res.end(); return;
     }
+    if (/^\/s\/[^/]+\/?$/.test(p)) p = "/site/"; // como o _redirects do Cloudflare
     if (p.endsWith("/")) p += "index.html";
     const file = path.join(ROOT, path.normalize(p));
     const ok = file.startsWith(ROOT) && fs.existsSync(file) && fs.statSync(file).isFile();
@@ -455,12 +456,32 @@ const DEMOS = [
     await adm.locator("#senha").fill(envCompleto.ADMIN_TOKEN);
     await adm.locator("[data-login] button").click();
     await adm.locator("[data-painel]").waitFor();
-    await adm.locator(`#url-${id}`).fill("https://maria-lash.pages.dev/");
+    // Endereço vazio = automático /s/<nome-do-negócio>
     await adm.locator(`#url-${id} ~ button`).click();
     await adm.waitForFunction(() => /Publicada/.test(document.querySelector("[data-pedidos]").textContent));
     await page.reload();
     await page.waitForFunction(() => document.querySelector("[data-titulo]").textContent === "Sua página está no ar");
-    assert((await page.locator("[data-publicada]").getAttribute("href")) === "https://maria-lash.pages.dev/", "link publicado errado");
+    const publicado = await page.locator("[data-publicada]").getAttribute("href");
+    assert(publicado === baseC + "/s/maria-lash", "link publicado errado: " + publicado);
+    assert(await page.locator("[data-material]").isHidden(), "sem manutenção, edição não deveria aparecer");
+
+    // 6b. site público: mesmos dados, sem barra de prévia, WhatsApp de verdade
+    const pub = await ctx.newPage();
+    await pub.goto(publicado);
+    await pub.locator("[data-pagina]").waitFor();
+    assert((await pub.locator("[data-negocio]").textContent()) === "Maria Lash", "nome errado no site publicado");
+    assert(await pub.evaluate(() => document.body.classList.contains("demo--lash")), "modelo errado no site publicado");
+    assert((await pub.locator("[data-barra], .previa-banner").count()) === 0, "site publicado não deve ter barra de prévia");
+    assert((await pub.locator("[data-agendar]").first().getAttribute("href")).startsWith("https://wa.me/5585988887777?text="), "WhatsApp do site errado");
+    await pub.waitForFunction(() => { const i = document.querySelector("[data-hero-img]"); return i.complete && i.naturalWidth > 100; });
+    await pub.close();
+
+    // 6c. mensalidade paga: painel libera a edição e o pedido mostra "Editar meu site"
+    await adm.getByRole("button", { name: "Liberar edição por 30 dias" }).click();
+    await adm.waitForFunction(() => /liberada até/.test(document.querySelector("[data-pedidos]").textContent));
+    await page.reload();
+    await page.waitForFunction(() => document.querySelector("[data-titulo]").textContent === "Sua página está no ar");
+    assert((await page.locator("[data-material]").textContent()) === "Editar meu site", "botão de edição ausente");
 
     // 7. convite não pode ser usado de novo (outro aparelho)
     const outro = await (await browser.newContext({ ...devices["iPhone 13"] })).newPage();

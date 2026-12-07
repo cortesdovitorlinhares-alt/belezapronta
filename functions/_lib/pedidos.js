@@ -88,6 +88,38 @@ export function visaoPublica(p) {
     etapa: p.etapa || ETAPA.MATERIAL_PENDENTE,
     aprovadoEm: p.aprovado_em || null,
     publicadoEm: p.publicado_em || null,
-    urlPublicada: p.url_publicada || null
+    urlPublicada: p.url_publicada || null,
+    materialPublicado: p.material_publicado || null,
+    edicaoAte: p.edicao_ate || null,
+    podeEditar: podeEditar(p)
   };
+}
+
+export const MSG_SEM_EDICAO = "A edição do site publicado faz parte da manutenção mensal. Fale com a BelezaPronta pelo WhatsApp para ativar ou pedir o ajuste.";
+
+/**
+ * Antes da publicação a cliente edita à vontade (é a montagem do site).
+ * Depois de publicado, só com a manutenção mensal em dia (edicao_ate no futuro).
+ */
+export function podeEditar(p, agora = new Date()) {
+  if (!p) return false;
+  if ([STATUS.CANCELADO, STATUS.REEMBOLSADO].includes(p.status)) return false;
+  if ((p.etapa || ETAPA.MATERIAL_PENDENTE) !== ETAPA.PUBLICADO) return true;
+  return Boolean(p.edicao_ate && p.edicao_ate > agora.toISOString());
+}
+
+/** "Estúdio Nay Linhares" → "estudio-nay-linhares" */
+export function slugDoNegocio(texto) {
+  return String(texto || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40).replace(/-+$/, "") || "meu-site";
+}
+
+/** Endereço livre: tenta o nome do negócio, depois -2, -3… */
+export async function slugLivre(db, base, idAtual) {
+  for (let i = 1; i < 50; i++) {
+    const s = i === 1 ? base : `${base}-${i}`;
+    const dono = await db.prepare("SELECT id FROM pedidos WHERE slug = ?").bind(s).first();
+    if (!dono || dono.id === idAtual) return s;
+  }
+  return `${base}-${Date.now().toString(36)}`;
 }

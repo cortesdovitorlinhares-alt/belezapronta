@@ -4,6 +4,7 @@
 import { json, erro, mesmaOrigem, lerJson } from "../../../_lib/http.js";
 import { pedidoComToken, visaoPublica, agoraIso, ETAPA, STATUS } from "../../../_lib/pedidos.js";
 import { tentarAviso } from "../../../_lib/email.js";
+import { ultimoMaterial } from "../../../_lib/material.js";
 
 export async function onRequestPost({ request, env, params, waitUntil }) {
   if (!mesmaOrigem(request)) return erro("Origem inválida.", 403);
@@ -21,8 +22,9 @@ export async function onRequestPost({ request, env, params, waitUntil }) {
   }
 
   const agora = agoraIso();
-  const r = await env.DB.prepare("UPDATE pedidos SET etapa = ?, aprovado_em = ?, atualizado_em = ? WHERE id = ? AND etapa = ?")
-    .bind(ETAPA.APROVADO, agora, agora, pedido.id, ETAPA.MATERIAL_RECEBIDO).run();
+  const m = await ultimoMaterial(env.DB, pedido.id);
+  const r = await env.DB.prepare("UPDATE pedidos SET etapa = ?, aprovado_em = ?, material_publicado = ?, atualizado_em = ? WHERE id = ? AND etapa = ?")
+    .bind(ETAPA.APROVADO, agora, m ? m.protocolo : null, agora, pedido.id, ETAPA.MATERIAL_RECEBIDO).run();
   const atual = await env.DB.prepare("SELECT * FROM pedidos WHERE id = ?").bind(pedido.id).first();
 
   if (r.meta.changes === 1) {
@@ -31,7 +33,7 @@ export async function onRequestPost({ request, env, params, waitUntil }) {
       texto: [
         `${pedido.nome} aprovou a prévia do pedido ${pedido.id} (${pedido.tipo === "cortesia" ? "cortesia" : "venda"}).`,
         `Modelo: ${pedido.modelo || "não escolhido"}.`,
-        "Próximo passo: publicar a página e marcar como publicada no painel (/admin/).",
+        "Próximo passo: tocar em Publicar no painel (/admin/). O endereço é criado automaticamente.",
         "Domínio próprio: só depois de combinar e de a cliente autorizar."
       ].join("\n")
     });

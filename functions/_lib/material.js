@@ -5,7 +5,8 @@
  */
 
 export const LIMITE_FOTO = 1_800_000;
-export const MAX_FOTOS = 6;
+export const MAX_FOTOS = 12;
+export const CHAVE_FOTO = /^(BM-[A-Z0-9]{8})\/([1-9]\d?)$/;
 
 /** Confere o formato pelos primeiros bytes (não confia na extensão). */
 export function formatoDaFoto(bytes) {
@@ -50,7 +51,7 @@ export async function contarMateriais(db, pedidoId) {
 
 /** Lê uma foto do D1. chave = "BM-XXXXXXXX/1". */
 export async function lerFoto(db, chave) {
-  const m = /^(BM-[A-Z0-9]{8})\/([1-9])$/.exec(chave || "");
+  const m = CHAVE_FOTO.exec(chave || "");
   if (!m) return null;
   const f = await db.prepare("SELECT tipo, bytes FROM material_fotos WHERE protocolo = ? AND n = ?").bind(m[1], Number(m[2])).first();
   if (!f) return null;

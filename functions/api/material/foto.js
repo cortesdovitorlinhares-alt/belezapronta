@@ -4,13 +4,13 @@
 
 import { json, NO_STORE } from "../../_lib/http.js";
 import { conferirAssinatura } from "../../_lib/seguranca.js";
-import { lerFoto } from "../../_lib/material.js";
+import { lerFoto, CHAVE_FOTO } from "../../_lib/material.js";
 import { segredoLinks } from "../../_lib/config.js";
 
 export async function onRequestGet({ request, env }) {
   const url = new URL(request.url);
   const chave = url.searchParams.get("k") || "";
-  const ok = env.DB && /^BM-[A-Z0-9]{8}\/[1-9]$/.test(chave) &&
+  const ok = env.DB && CHAVE_FOTO.test(chave) &&
     await conferirAssinatura(await segredoLinks(env), chave, url.searchParams.get("exp"), url.searchParams.get("sig"));
   if (!ok) return json({ error: "Link inválido ou expirado." }, 404);
 

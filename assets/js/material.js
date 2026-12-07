@@ -15,7 +15,7 @@
   var fotosInfo = document.querySelector("[data-fotos-info]");
   var verPrevia = document.querySelector("[data-ver-previa]");
   var submit = form.querySelector("button[type=submit]");
-  var MAX_FOTOS = 6;
+  var MAX_FOTOS = 12;
   var LADO = 1600;
   var protocolo = "";
   var fotosProntas = [];   // Blobs já reduzidos
