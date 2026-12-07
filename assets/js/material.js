@@ -109,6 +109,11 @@
   function preencherAnterior(a) {
     ["negocio", "apresentacao", "servicos", "whatsapp_negocio", "endereco", "horarios", "instagram", "contato", "detalhes"]
       .forEach(function (k) { if (form.elements[k] && a[k]) form.elements[k].value = a[k]; });
+    if (a.agenda) {
+      form.querySelectorAll("input[name=agenda_dias]").forEach(function (cb) { cb.checked = a.agenda.dias.indexOf(Number(cb.value)) !== -1; });
+      form.elements.agenda_abre.value = a.agenda.abre;
+      form.elements.agenda_fecha.value = a.agenda.fecha;
+    }
     var lista = document.querySelector("[data-fotos-atuais]");
     (a.fotos || []).forEach(function (f, i) {
       var li = document.createElement("li");

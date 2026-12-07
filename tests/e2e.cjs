@@ -432,8 +432,25 @@ const DEMOS = [
     assert((await page.locator(".d-service").count()) === 3, "serviços não apareceram");
     assert(/R\$ 150/.test(await page.locator(".d-service").first().textContent()), "preço não apareceu");
     await page.waitForFunction(() => { const i = document.querySelector("[data-hero-img]"); return i.complete && i.naturalWidth > 100; });
+    // Agendamento igual ao das demonstrações, com os serviços dela (na prévia não abre o WhatsApp)
     await page.locator("[data-agendar]").first().click();
-    assert(/\(85\) 98888-7777/.test(await page.locator("[data-aviso-agendar]").textContent()), "aviso do WhatsApp da cliente ausente");
+    const agenda = page.locator("form[data-booking]");
+    await agenda.waitFor();
+    assert((await agenda.locator("[name=servico] option").count()) === 4, "serviços não entraram no agendamento");
+    await agenda.locator("#nome").fill("Cliente Teste");
+    await agenda.locator("#servico").selectOption({ index: 1 });
+    const diaAberto = await page.evaluate(() => {
+      const fechados = (document.querySelector("form[data-booking]").getAttribute("data-closed") || "").split(",").filter(Boolean).map(Number);
+      const d = new Date(); d.setDate(d.getDate() + 1);
+      while (fechados.includes(d.getDay())) d.setDate(d.getDate() + 1);
+      const p = (n) => String(n).padStart(2, "0");
+      return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+    });
+    await agenda.locator("#data").fill(diaAberto);
+    await agenda.locator("#data").dispatchEvent("change");
+    await agenda.locator("#horario").selectOption({ index: 1 });
+    await agenda.locator("button[type=submit]").click();
+    assert(/Cliente Teste/.test(await page.locator("[data-agenda-aviso]").textContent()), "prévia da mensagem de agendamento ausente: " + JSON.stringify(await page.evaluate(() => [...document.querySelectorAll("form[data-booking] .d-error")].map((e) => e.textContent).concat([document.querySelector("#data").value, document.querySelector("#horario").value, document.querySelector("form[data-booking]").getAttribute("data-closed")]))));
 
     // 4. aprovar
     await page.locator("[data-aprovar]").click();
@@ -472,7 +489,8 @@ const DEMOS = [
     assert((await pub.locator("[data-negocio]").textContent()) === "Maria Lash", "nome errado no site publicado");
     assert(await pub.evaluate(() => document.body.classList.contains("demo--lash")), "modelo errado no site publicado");
     assert((await pub.locator("[data-barra], .previa-banner").count()) === 0, "site publicado não deve ter barra de prévia");
-    assert((await pub.locator("[data-agendar]").first().getAttribute("href")).startsWith("https://wa.me/5585988887777?text="), "WhatsApp do site errado");
+    assert(await pub.locator("form[data-booking]").isVisible(), "formulário de agendamento ausente no site");
+    assert(await pub.evaluate(() => document.querySelector("form[data-booking]").getAttribute("data-agenda-whatsapp")) === "85988887777", "WhatsApp do agendamento errado");
     await pub.waitForFunction(() => { const i = document.querySelector("[data-hero-img]"); return i.complete && i.naturalWidth > 100; });
     await pub.close();
 

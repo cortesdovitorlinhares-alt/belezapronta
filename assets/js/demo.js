@@ -13,8 +13,12 @@
 (function () {
   "use strict";
 
-  var form = document.querySelector("form[data-booking]");
-  if (!form) return;
+  // Também usado pelos sites das clientes (prévia e /s/<nome>): eles chamam
+  // window.BelezaAgenda.iniciar(form) depois de montar o formulário, com
+  // data-agenda-whatsapp (número da profissional) e data-modo="previa" quando é prévia.
+  function iniciar(form) {
+  if (!form || form.__agenda) return;
+  form.__agenda = true;
 
   var WEEKDAYS = ["domingo", "segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado"];
 
@@ -146,6 +150,16 @@
     e.preventDefault();
     var invalid = validate();
     if (invalid) { invalid.focus(); return; }
+    var numero = form.getAttribute("data-agenda-whatsapp");
+    if (numero) {
+      var aviso = form.querySelector("[data-agenda-aviso]");
+      if (form.getAttribute("data-modo") === "previa") {
+        if (aviso) aviso.textContent = "Na página publicada, isto abre o WhatsApp da profissional com a mensagem: " + buildMessage();
+        return;
+      }
+      window.open("https://wa.me/55" + numero + "?text=" + encodeURIComponent(buildMessage()), "_blank", "noopener");
+      return;
+    }
     window.BelezaWhatsApp.open(buildMessage(), form.querySelector("[type=submit]"));
   });
 
@@ -165,4 +179,9 @@
   });
 
   fillTimes();
+  }
+
+  window.BelezaAgenda = { iniciar: iniciar };
+  var demo = document.querySelector("form[data-booking]:not([data-manual])");
+  if (demo) iniciar(demo);
 })();

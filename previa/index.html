@@ -8,11 +8,12 @@
   <meta name="robots" content="noindex">
   <meta name="theme-color" content="#4a1f3d">
   <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/assets/css/base.css?v=20261209j">
-  <link rel="stylesheet" href="/assets/css/demo.css?v=20261209j">
-  <link rel="stylesheet" href="/assets/css/site.css?v=20261209j">
-  <script src="/assets/js/whatsapp.js?v=20261209j" defer></script>
-  <script src="/assets/js/previa.js?v=20261209j" defer></script>
+  <link rel="stylesheet" href="/assets/css/base.css?v=20261209l">
+  <link rel="stylesheet" href="/assets/css/demo.css?v=20261209l">
+  <link rel="stylesheet" href="/assets/css/site.css?v=20261209l">
+  <script src="/assets/js/whatsapp.js?v=20261209l" defer></script>
+  <script src="/assets/js/demo.js?v=20261209l" defer></script>
+  <script src="/assets/js/previa.js?v=20261209l" defer></script>
 </head>
 <body class="demo demo--manicure previa">
   <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
@@ -71,14 +72,46 @@
       </section>
 
       <section id="contato" class="d-section" aria-labelledby="contato-title">
-        <div class="container">
-          <div class="d-section__head">
-            <span class="eyebrow">Atendimento</span>
+        <div class="container d-booking">
+          <div>
+            <span class="eyebrow">Agendamento</span>
             <h2 id="contato-title">Agende seu horário</h2>
+            <p>Escolha o serviço, o dia e o horário. A solicitação é enviada pelo WhatsApp e confirmada pela profissional.</p>
+            <ul class="d-info" data-info></ul>
           </div>
-          <ul class="d-info" data-info></ul>
-          <a class="btn d-btn" href="#contato" data-agendar>Chamar no WhatsApp</a>
-          <p class="previa-aviso" data-aviso-agendar role="status" aria-live="polite"></p>
+          <form class="d-form" id="agendar" data-booking data-manual novalidate hidden>
+            <div class="d-field">
+              <label for="nome">Seu nome</label>
+              <input id="nome" name="nome" type="text" autocomplete="name" maxlength="60" required aria-describedby="nome-erro">
+              <p id="nome-erro" class="d-error" aria-live="polite"></p>
+            </div>
+            <div class="d-field">
+              <label for="servico">Serviço</label>
+              <select id="servico" name="servico" required aria-describedby="servico-erro">
+                <option value="">Escolha um serviço</option>
+              </select>
+              <p id="servico-erro" class="d-error" aria-live="polite"></p>
+            </div>
+            <div class="d-row">
+              <div class="d-field">
+                <label for="data">Data</label>
+                <input id="data" name="data" type="date" required aria-describedby="data-dica data-erro">
+                <span id="data-dica" class="d-hint" data-agenda-dica></span>
+                <p id="data-erro" class="d-error" aria-live="polite"></p>
+              </div>
+              <div class="d-field">
+                <label for="horario" data-agenda-rotulo>Horário</label>
+                <select id="horario" name="horario" required aria-describedby="horario-erro"></select>
+                <p id="horario-erro" class="d-error" aria-live="polite"></p>
+              </div>
+            </div>
+            <div class="d-field">
+              <label for="observacao">Observação <span class="d-hint">(opcional)</span></label>
+              <textarea id="observacao" name="observacao" maxlength="300"></textarea>
+            </div>
+            <button type="submit" class="btn btn-whatsapp btn-block">Enviar pelo WhatsApp</button>
+            <p class="previa-aviso" data-agenda-aviso role="status" aria-live="polite"></p>
+          </form>
         </div>
       </section>
     </main>

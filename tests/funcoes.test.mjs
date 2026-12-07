@@ -399,7 +399,7 @@ test("material: reenvio vem preenchido, mantém só as fotos escolhidas e aceita
     const FOTO2 = new Uint8Array([...JPG, 2]);
     const FOTO3 = new Uint8Array([...JPG, 3]);
     const NOVA = new Uint8Array([...JPG, 9]);
-    const primeiro = await enviarMaterial(env, { ...BASE_MATERIAL, pedido: p.pedido.id, t: p.token }, [JPG, FOTO2, FOTO3]);
+    const primeiro = await enviarMaterial(env, { ...BASE_MATERIAL, pedido: p.pedido.id, t: p.token, agenda_dias: ["2", "3", "6", "9"], agenda_abre: "09:00", agenda_fecha: "18:00" }, [JPG, FOTO2, FOTO3]);
     assert.equal(primeiro.status, 201);
 
     // GET com o link do pedido devolve os dados e as fotos para ajustar
@@ -412,6 +412,7 @@ test("material: reenvio vem preenchido, mantém só as fotos escolhidas e aceita
     assert.equal(ant.negocio, "Studio Ana");
     assert.equal(ant.servicos, "Manicure | R$ 35 | 40 min\nEsmaltação em gel | R$ 70");
     assert.equal(ant.instagram, "@studioana");
+    assert.deepEqual(ant.agenda, { dias: [2, 3, 6], abre: "09:00", fecha: "18:00" });
     assert.equal(ant.fotos.length, 3);
     assert.equal((await baixar(env, ant.fotos[1].url)).status, 200);
 

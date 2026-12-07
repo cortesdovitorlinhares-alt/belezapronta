@@ -7,10 +7,10 @@
   <meta name="description" content="Envie as fotos e as informações do seu negócio para a criação do seu site profissional com a BelezaPronta.">
   <meta name="robots" content="noindex">
   <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/assets/css/base.css?v=20261209j">
-  <link rel="stylesheet" href="/assets/css/site.css?v=20261209j">
-  <script src="/assets/js/whatsapp.js?v=20261209j" defer></script>
-  <script src="/assets/js/material.js?v=20261209j" defer></script>
+  <link rel="stylesheet" href="/assets/css/base.css?v=20261209l">
+  <link rel="stylesheet" href="/assets/css/site.css?v=20261209l">
+  <script src="/assets/js/whatsapp.js?v=20261209l" defer></script>
+  <script src="/assets/js/material.js?v=20261209l" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
@@ -59,6 +59,23 @@
             <label for="endereco">Endereço ou bairro <small>(opcional)</small></label>
             <input id="endereco" name="endereco" maxlength="200" autocomplete="street-address">
           </div>
+          <fieldset class="field agenda-campos">
+            <legend>Dias de atendimento <small>(para o agendamento no site)</small></legend>
+            <div class="agenda-dias">
+              <label><input type="checkbox" name="agenda_dias" value="1"> Seg</label>
+              <label><input type="checkbox" name="agenda_dias" value="2" checked> Ter</label>
+              <label><input type="checkbox" name="agenda_dias" value="3" checked> Qua</label>
+              <label><input type="checkbox" name="agenda_dias" value="4" checked> Qui</label>
+              <label><input type="checkbox" name="agenda_dias" value="5" checked> Sex</label>
+              <label><input type="checkbox" name="agenda_dias" value="6" checked> Sáb</label>
+              <label><input type="checkbox" name="agenda_dias" value="0"> Dom</label>
+            </div>
+            <div class="agenda-horas">
+              <label>Abre <input type="time" name="agenda_abre" value="09:00" step="1800"></label>
+              <label>Fecha <input type="time" name="agenda_fecha" value="18:00" step="1800"></label>
+            </div>
+            <small>No site, a cliente escolhe um desses dias e um horário de hora em hora, e a mensagem chega no seu WhatsApp.</small>
+          </fieldset>
           <div class="field">
             <label for="horarios">Horários de atendimento <small>(opcional)</small></label>
             <input id="horarios" name="horarios" maxlength="400" placeholder="Ex.: Terça a sábado, 9h às 18h">

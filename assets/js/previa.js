@@ -61,7 +61,7 @@
 
     $("[data-negocio-logo]").textContent = m.negocio;
     $("[data-negocio]").textContent = m.negocio;
-    $("[data-kicker]").textContent = modelo.kicker;
+    $("[data-kicker]").hidden = true; // o nome do modelo não aparece no site da cliente
     $("[data-apresentacao]").textContent = m.apresentacao || "Atendimento com hora marcada. Agende pelo WhatsApp.";
 
     var fotos = dados.fotos || [];
@@ -113,6 +113,7 @@
     item("Instagram", m.instagram ? "@" + m.instagram : "");
 
     $("[data-pagina]").hidden = false;
+    montarAgenda(m);
     if (modoSite) { ligarAgendamento(m.negocio); return; }
     ultimoProtocolo = m.protocolo || "";
     barra();
@@ -122,6 +123,7 @@
   function ligarAgendamento(negocio) {
     document.querySelectorAll("[data-agendar]").forEach(function (a) {
       if (!whatsappNegocio) { a.hidden = true; return; }
+      if (!$("form[data-booking]").hidden) return; // há formulário: o botão leva até ele
       a.href = "https://wa.me/55" + whatsappNegocio + "?text=" +
         encodeURIComponent("Olá! Vi o site " + negocio + " e quero agendar um horário.");
       a.target = "_blank"; a.rel = "noopener noreferrer";
@@ -218,17 +220,62 @@
     }
   }
 
-  // Botões de agendamento: na prévia não abrem o WhatsApp da cliente.
+  // Botões "Agendar": levam ao formulário de agendamento.
   document.addEventListener("click", function (ev) {
     var a = ev.target.closest ? ev.target.closest("[data-agendar]") : null;
-    if (!a || modoSite) return;
+    if (!a || a.target === "_blank") return;
     ev.preventDefault();
-    $("[data-aviso-agendar]").textContent = whatsappNegocio
-      ? "Na página publicada, este botão abre o WhatsApp " + telefone(whatsappNegocio) + " com a mensagem de agendamento."
-      : "Na página publicada, este botão abre o seu WhatsApp. Informe o número no envio de material.";
-    var contato = document.getElementById("contato");
-    if (contato) contato.scrollIntoView({ block: "start" });
+    var alvo = document.getElementById("agendar");
+    if (!alvo || alvo.hidden) alvo = document.getElementById("contato");
+    if (alvo) alvo.scrollIntoView({ block: "start", behavior: "smooth" });
   });
+
+  // ---------- Formulário de agendamento (mesmo das demonstrações) ----------
+  var DIAS = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
+
+  function horarios(abre, fecha) {
+    var a = /^(\d{2}):(\d{2})$/.exec(abre || ""), f = /^(\d{2}):(\d{2})$/.exec(fecha || "");
+    if (!a || !f) return [];
+    var ini = +a[1] * 60 + +a[2], fim = +f[1] * 60 + +f[2], lista = [];
+    for (var m = ini; m + 60 <= fim; m += 60) lista.push((m / 60 < 10 ? "0" : "") + Math.floor(m / 60) + ":" + (m % 60 < 10 ? "0" : "") + (m % 60));
+    return lista;
+  }
+
+  function resumoDias(dias) {
+    if (dias.length === 7) return "Todos os dias";
+    var seq = dias.every(function (d, i) { return i === 0 || d === dias[i - 1] + 1; });
+    if (seq && dias.length > 2) return DIAS[dias[0]].replace(/^./, function (c) { return c.toUpperCase(); }) + " a " + DIAS[dias[dias.length - 1]];
+    return dias.map(function (d) { return DIAS[d]; }).join(", ").replace(/^./, function (c) { return c.toUpperCase(); });
+  }
+
+  function montarAgenda(m) {
+    var form = $("form[data-booking]");
+    if (!form || !window.BelezaAgenda) return;
+    var servicos = (m.servicos || []).map(function (s) { return s.nome; });
+    if (!servicos.length || (modoSite && !whatsappNegocio)) return;
+    var sel = form.querySelector("[name=servico]");
+    servicos.forEach(function (n) { var o = el("option", null, n); o.value = n; sel.appendChild(o); });
+    var ag = m.agenda || null;
+    var lista = ag ? horarios(ag.abre, ag.fecha) : [];
+    if (ag && ag.dias && ag.dias.length && lista.length) {
+      var fechados = [0, 1, 2, 3, 4, 5, 6].filter(function (d) { return ag.dias.indexOf(d) === -1; });
+      form.setAttribute("data-closed", fechados.join(","));
+      form.setAttribute("data-hours", lista.join(","));
+      form.setAttribute("data-hours-sat", ag.dias.indexOf(6) === -1 ? "" : lista.join(","));
+      $("[data-agenda-dica]").textContent = resumoDias(ag.dias.slice().sort());
+    } else {
+      // Sem agenda informada: a cliente escolhe o período e a profissional confirma
+      form.setAttribute("data-hours", "Manhã,Tarde,Noite");
+      form.setAttribute("data-hours-sat", "Manhã,Tarde,Noite");
+      $("[data-agenda-rotulo]").textContent = "Período";
+      $("[data-agenda-dica]").textContent = "A profissional confirma o horário";
+    }
+    form.setAttribute("data-business", m.negocio || "");
+    form.setAttribute("data-agenda-whatsapp", whatsappNegocio || "00000000000");
+    if (!modoSite) form.setAttribute("data-modo", "previa");
+    form.hidden = false;
+    window.BelezaAgenda.iniciar(form);
+  }
 
   function ao(sel, fn) { var n = $(sel); if (n) n.addEventListener("click", fn); }
 

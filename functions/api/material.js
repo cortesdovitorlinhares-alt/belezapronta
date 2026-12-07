@@ -29,6 +29,17 @@ function valor(form, nome, max) {
 
 const VALIDADE_MINIATURA = 60 * 60 * 1000;
 
+const HORA = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+/** Dias (0=dom…6=sáb) e horário para o formulário de agendamento do site. */
+function lerAgenda(form) {
+  const dias = [...new Set(form.getAll("agenda_dias").map(Number).filter((d) => Number.isInteger(d) && d >= 0 && d <= 6))].sort();
+  const abre = valor(form, "agenda_abre", 5);
+  const fecha = valor(form, "agenda_fecha", 5);
+  if (!dias.length || !HORA.test(abre) || !HORA.test(fecha) || abre >= fecha) return null;
+  return { dias, abre, fecha };
+}
+
 function servicosEmTexto(servicos) {
   return (servicos || []).map((s) => s.detalhe ? `${s.nome} | ${s.detalhe.split(" · ").join(" | ")}` : s.nome).join("\n");
 }
@@ -65,6 +76,7 @@ export async function onRequestGet({ request, env }) {
       instagram: d.instagram ? "@" + d.instagram : "",
       contato: m.email || "",
       detalhes: d.observacoes || "",
+      agenda: d.agenda || null,
       fotos
     }
   });
@@ -89,8 +101,10 @@ export async function onRequestPost({ request, env }) {
     horarios: valor(form, "horarios", 400),
     instagram: valor(form, "instagram", 60).replace(/^@/, ""),
     whatsapp: normalizarWhatsapp(valor(form, "whatsapp_negocio", 20)),
-    observacoes: valor(form, "detalhes", 2000)
+    observacoes: valor(form, "detalhes", 2000),
+    agenda: lerAgenda(form)
   };
+  if (!dados.agenda) delete dados.agenda;
   const email = valor(form, "contato", 150);
   const pedidoId = valor(form, "pedido", 20).toUpperCase();
   const token = valor(form, "t", 64);
