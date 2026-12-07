@@ -459,3 +459,6 @@
 /* Sites das clientes: link "falar direto" no agendamento */
 .agenda-direto { margin: .8rem 0 0; text-align: center; font-size: .95rem; }
 .agenda-direto a { font-weight: 600; }
+
+/* Sites das clientes: foto no cartão do serviço */
+.d-service__foto { grid-column: 1 / -1; width: 100%; aspect-ratio: 4 / 3; height: auto; object-fit: cover; border-radius: 12px; margin-bottom: .4rem; display: block; }

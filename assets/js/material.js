@@ -58,6 +58,14 @@
     li.appendChild(campo("Serviço", "nome", s.nome, { maxlength: "80", placeholder: "Ex.: Volume brasileiro" }));
     li.appendChild(campo("Preço", "preco", s.preco, { maxlength: "20", inputmode: "decimal", placeholder: "Ex.: 130,00" }));
     li.appendChild(campo("Duração (opcional)", "duracao", s.duracao, { maxlength: "30", placeholder: "Ex.: 2h" }));
+    var labF = document.createElement("label");
+    labF.appendChild(document.createTextNode("Foto (opcional)"));
+    var selF = document.createElement("select");
+    selF.setAttribute("data-campo", "foto");
+    selF.setAttribute("data-valor", s.foto || "");
+    labF.appendChild(selF);
+    li.appendChild(labF);
+    preencherOpcoesFoto(selF);
     var rm = document.createElement("button");
     rm.type = "button"; rm.className = "btn btn-outline servico-linha__remover"; rm.textContent = "Remover";
     rm.addEventListener("click", function () {
@@ -68,6 +76,32 @@
     });
     li.appendChild(rm);
     return li;
+  }
+
+  // Fotos disponíveis para os serviços: as já enviadas que ficaram + as novas escolhidas agora
+  var fotosAtuais = []; // [{ chave, rotulo }]
+  function opcoesFoto() {
+    var ops = [];
+    fotosAtuais.forEach(function (f, i) {
+      var cb = form.querySelector('input[name=manter][value="' + f.chave + '"]');
+      if (!cb || cb.checked) ops.push({ valor: f.chave, rotulo: "Foto " + (i + 1) + " (já enviada)" });
+    });
+    fotosProntas.forEach(function (_, i) { ops.push({ valor: "nova:" + i, rotulo: "Foto nova " + (i + 1) }); });
+    return ops;
+  }
+  function preencherOpcoesFoto(sel) {
+    var atual = sel.value || sel.getAttribute("data-valor") || "";
+    sel.textContent = "";
+    var nenhuma = document.createElement("option"); nenhuma.value = ""; nenhuma.textContent = "Sem foto";
+    sel.appendChild(nenhuma);
+    opcoesFoto().forEach(function (o) {
+      var op = document.createElement("option"); op.value = o.valor; op.textContent = o.rotulo; sel.appendChild(op);
+    });
+    sel.value = Array.prototype.some.call(sel.options, function (o) { return o.value === atual; }) ? atual : "";
+    sel.setAttribute("data-valor", sel.value);
+  }
+  function atualizarOpcoesFoto() {
+    if (listaServ) listaServ.querySelectorAll("[data-campo=foto]").forEach(preencherOpcoesFoto);
   }
 
   function lerTexto(texto) {
@@ -88,10 +122,11 @@
     }).filter(Boolean).join("\n");
   }
 
-  function montarServicos() {
+  function montarServicos(fotosDosServicos) {
     if (!editor) return;
     listaServ.textContent = "";
     var itens = lerTexto(form.elements.servicos.value);
+    (fotosDosServicos || []).forEach(function (f, i) { if (itens[i] && f) itens[i].foto = f; });
     (itens.length ? itens : [{}]).forEach(function (s) { listaServ.appendChild(linhaServico(s)); });
     editor.hidden = false;
     document.querySelector("[data-servicos-texto]").hidden = true;
@@ -141,6 +176,7 @@
     }
     preparando = Promise.all(lista.map(reduzir)).then(function (blobs) {
       fotosProntas = blobs;
+      atualizarOpcoesFoto();
       var kb = Math.round(blobs.reduce(function (t, b) { return t + b.size; }, 0) / 1024);
       if (blobs.length) fotosInfo.textContent = blobs.length + " foto(s) pronta(s) para enviar (" + kb + " KB).";
       return blobs;
@@ -181,9 +217,10 @@
 
   // Reenvio: tudo já vem preenchido; a cliente só ajusta o que quiser.
   function preencherAnterior(a) {
+    fotosAtuais = (a.fotos || []).map(function (f) { return { chave: f.chave }; });
     ["negocio", "apresentacao", "servicos", "whatsapp_negocio", "endereco", "horarios", "instagram", "contato", "detalhes"]
       .forEach(function (k) { if (form.elements[k] && a[k]) form.elements[k].value = a[k]; });
-    montarServicos();
+    montarServicos(a.servicosFotos || []);
     if (a.agenda) {
       form.querySelectorAll("input[name=agenda_dias]").forEach(function (cb) { cb.checked = a.agenda.dias.indexOf(Number(cb.value)) !== -1; });
       form.elements.agenda_abre.value = a.agenda.abre;
@@ -202,6 +239,7 @@
       btn.setAttribute("aria-label", "Remover a foto " + (i + 1));
       btn.addEventListener("click", function () {
         cb.checked = !cb.checked;
+        setTimeout(atualizarOpcoesFoto, 0);
         li.classList.toggle("is-removida", !cb.checked);
         btn.textContent = cb.checked ? "Remover" : "Desfazer";
         btn.setAttribute("aria-label", (cb.checked ? "Remover" : "Manter") + " a foto " + (i + 1));
@@ -264,6 +302,12 @@
       var dados = new FormData(form);
       dados.delete("fotos");
       fotosProntas.forEach(function (b, i) { dados.append("fotos", b, "foto-" + (i + 1) + ".jpg"); });
+      if (listaServ && !editor.hidden) {
+        var fotosServ = Array.prototype.filter.call(listaServ.children, function (li) {
+          return li.querySelector("[data-campo=nome]").value.trim();
+        }).map(function (li) { return li.querySelector("[data-campo=foto]").value || ""; });
+        dados.set("servicos_fotos", JSON.stringify(fotosServ));
+      }
       return fetch(form.action, { method: "POST", body: dados });
     })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, d: d }; }); })

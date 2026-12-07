@@ -191,7 +191,8 @@ for (const f of files.filter((f) => /\.(html|js|css|md|txt|xml|json|toml)$|_head
 const weight = files
   .filter((f) => /\.(html|css|js|svg)$/.test(f) && !f.includes(`${join(root, "functions")}`))
   .reduce((sum, f) => sum + statSync(f).size, 0);
-check(weight < 250 * 1024, root, `peso total de HTML/CSS/JS/SVG acima de 250 KB (${Math.round(weight / 1024)} KB)`);
+// (limite subiu de 250 para 300 KB com os sites das clientes: agenda, edição e área de entrar)
+check(weight < 300 * 1024, root, `peso total de HTML/CSS/JS/SVG acima de 300 KB (${Math.round(weight / 1024)} KB)`);
 
 if (errors.length) {
   console.error(`✗ ${errors.length} problema(s) em ${checks} verificações:\n`);

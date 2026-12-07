@@ -803,3 +803,26 @@ test("serviços: entende 'Clássico / 110,00' e padroniza o preço", async () =>
     { nome: "Design", detalhe: "R$ 30,00" }
   ]);
 });
+
+test("serviços com foto: escolhe foto mantida ou nova e a prévia recebe a posição certa", async () => {
+  const env = ambienteCompleto();
+  const fake = instalarFetchFalso();
+  try {
+    const p = await pedidoPago(env, fake);
+    const base = { ...BASE_MATERIAL, pedido: p.pedido.id, t: p.token };
+    const a = await enviarMaterial(env, base, [JPG, JPG]);
+    const { ctx } = contexto(env, { url: `/api/material?pedido=${p.pedido.id}&t=${p.token}` });
+    const ant = (await (await material.onRequestGet(ctx)).json()).anterior;
+    // Mantém só a 2ª foto antiga + 1 nova; serviço 1 usa a nova, serviço 2 usa a antiga
+    const b = await enviarMaterial(env, { ...base, manter: [ant.fotos[1].chave], servicos_fotos: JSON.stringify(["nova:0", ant.fotos[1].chave]) }, [JPG]);
+    assert.equal(b.status, 201, JSON.stringify(b.dados));
+    const linha = await env.DB.prepare("SELECT dados FROM materiais WHERE protocolo = ?").bind(b.dados.protocolo).first();
+    const servicos = JSON.parse(linha.dados).servicos;
+    assert.equal(servicos[0].foto, 2, "nova vem depois das mantidas");
+    assert.equal(servicos[1].foto, 1);
+    const { ctx: c2 } = contexto(env, { url: `/api/material?pedido=${p.pedido.id}&t=${p.token}` });
+    const de = (await (await material.onRequestGet(c2)).json()).anterior;
+    assert.deepEqual(de.servicosFotos, [`${b.dados.protocolo}/1`, ant.fotos[1].chave]);
+    assert.ok(a.status === 201);
+  } finally { fake.restaurar(); }
+});

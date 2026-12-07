@@ -77,6 +77,7 @@ export async function onRequestGet({ request, env }) {
       contato: m.email || "",
       detalhes: d.observacoes || "",
       agenda: d.agenda || null,
+      servicosFotos: (d.servicos || []).map((s) => (s.foto && m.fotos[s.foto - 1]) || ""),
       fotos
     }
   });
@@ -152,6 +153,18 @@ export async function onRequestPost({ request, env }) {
   // Fotos mantidas continuam apontando para onde já estão (sem cópia); as novas ganham chaves deste envio
   const novas = fotos.map((_, i) => `${proto}/${i + 1}`);
   const chaves = [...mantidas, ...novas];
+
+  // Foto de cada serviço: chave de foto mantida ou "nova:i" → posição (1…) na lista final
+  let fotosServ = [];
+  try { fotosServ = JSON.parse(valor(form, "servicos_fotos", 4000) || "[]"); } catch { fotosServ = []; }
+  if (Array.isArray(fotosServ)) {
+    dados.servicos.forEach((s, i) => {
+      const ref = typeof fotosServ[i] === "string" ? fotosServ[i] : "";
+      const nova = /^nova:(\d{1,2})$/.exec(ref);
+      const pos = nova ? (Number(nova[1]) < novas.length ? mantidas.length + Number(nova[1]) + 1 : 0) : chaves.indexOf(ref) + 1;
+      if (pos > 0) s.foto = pos;
+    });
+  }
   const gravar = [
     env.DB.prepare(
       "INSERT INTO materiais (protocolo, pedido_id, criado_em, negocio, email, detalhes, fotos, dados) VALUES (?, ?, ?, ?, ?, ?, ?, ?)"

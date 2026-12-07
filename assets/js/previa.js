@@ -92,6 +92,13 @@
       // Item sem preço seguido de serviço com preço = título de grupo (ex.: "Cílios")
       if (ehGrupo(todos, i)) { lista.appendChild(el("h3", "d-services__grupo", s.nome)); return; }
       var art = el("article", "d-service");
+      var fotoServ = s.foto && (dados.fotos || [])[s.foto - 1];
+      if (fotoServ) {
+        art.classList.add("d-service--foto");
+        var im = el("img", "d-service__foto");
+        im.src = fotoServ; im.alt = s.nome; im.width = 640; im.height = 480; im.loading = "lazy";
+        art.appendChild(im);
+      }
       art.appendChild(el("h3", null, s.nome));
       var partes = String(s.detalhe || "").split(" · ");
       var preco = partes.filter(function (p) { return /R\$|\d/.test(p) && /R\$/.test(p); })[0] || "";

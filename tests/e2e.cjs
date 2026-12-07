@@ -433,6 +433,8 @@ const DEMOS = [
       { name: "b.jpg", mimeType: "image/jpeg", buffer: FOTO }
     ]);
     await page.waitForFunction(() => /pronta\(s\)/.test(document.querySelector("[data-fotos-info]").textContent));
+    // Foto no cartão do 1º serviço
+    await page.locator("[data-servicos-lista] li").first().locator("[data-campo=foto]").selectOption("nova:1");
     await page.locator("#autorizacao").check();
     await page.locator("#material-form button[type=submit]").click();
     await page.waitForURL(/\/previa\/\?id=/);
@@ -449,6 +451,7 @@ const DEMOS = [
     assert((await page.locator("[data-negocio]").textContent()) === "Maria Lash", "nome errado na prévia");
     assert((await page.locator(".d-service").count()) === 3, "serviços não apareceram");
     assert(/R\$ 150/.test(await page.locator(".d-service").first().textContent()), "preço não apareceu");
+    await page.waitForFunction(() => { const i = document.querySelector(".d-service .d-service__foto"); return i && i.complete && i.naturalWidth > 0; });
     await page.waitForFunction(() => { const i = document.querySelector("[data-hero-img]"); return i.complete && i.naturalWidth > 100; });
     // Agendamento igual ao das demonstrações, com os serviços dela (na prévia não abre o WhatsApp)
     await page.locator("[data-agendar]").first().click();
