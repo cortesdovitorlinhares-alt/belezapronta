@@ -1,0 +1,69 @@
+{
+  "id": "02-quanto-custa",
+  "titulo": "Cansada de responder “quanto custa?”",
+  "voz": "pf_dora",
+  "velocidade": 1.12,
+  "alvo": 30,
+  "musica": {
+    "estilo": "pop",
+    "bpm": 122,
+    "volume": 0.42
+  },
+  "publicacao": "Chega de responder “quanto custa?” o dia todo 🙄 Na sua página a tabela fica clara e a cliente já pede o horário pelo WhatsApp. A partir de R$ 197. Link na bio! #lashdesigner #extensaodecilios #manicure #designdesobrancelhas #salaodebeleza #dicasdebeleza",
+  "cenas": [
+    {
+      "tipo": "gancho",
+      "emoji": "🙄",
+      "texto": "Cansada de\nresponder\n*quanto custa?*",
+      "tamanho": 108,
+      "fala": "Cansada de responder quanto custa o dia inteiro?"
+    },
+    {
+      "tipo": "numero",
+      "antes": "Se você responde isso",
+      "valor": 20,
+      "sufixo": "x",
+      "depois": "por dia, são *horas*\nperdidas na semana",
+      "fala": "Se você responde isso vinte vezes por dia, são horas perdidas toda semana."
+    },
+    {
+      "tipo": "celular",
+      "titulo": "Tabela *clara*",
+      "captura": "demos/lash-designer/",
+      "selos": [
+        "Serviço",
+        "Duração",
+        "Preço"
+      ],
+      "fala": "Na sua página, a tabela fica clara: serviço, duração e preço. A cliente já chega decidida."
+    },
+    {
+      "tipo": "lista",
+      "titulo": "Agendou?\n*Chegou no zap!*",
+      "itens": [
+        {
+          "icone": "💅",
+          "texto": "Escolhe o serviço"
+        },
+        {
+          "icone": "📅",
+          "texto": "Escolhe dia e horário"
+        },
+        {
+          "icone": "💬",
+          "texto": "Mensagem pronta no seu WhatsApp"
+        }
+      ],
+      "fala": "Ela escolhe o serviço, o dia e o horário, e a mensagem chega prontinha no seu WhatsApp."
+    },
+    {
+      "tipo": "chamada",
+      "preco": "R$ 197",
+      "precoRotulo": "a partir de",
+      "rodape": "Pronta em até 7 dias úteis",
+      "botao": "Link na bio",
+      "legenda": false,
+      "fala": "Sua página profissional, pronta em até sete dias úteis, a partir de cento e noventa e sete reais. Toca no link da bio e veja as demonstrações!"
+    }
+  ]
+}

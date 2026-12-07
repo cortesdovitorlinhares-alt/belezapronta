@@ -1,0 +1,85 @@
+{
+  "id": "01-perdendo-cliente",
+  "titulo": "Você está perdendo cliente no WhatsApp?",
+  "voz": "pf_dora",
+  "velocidade": 1.12,
+  "alvo": 30,
+  "musica": {
+    "estilo": "pop",
+    "bpm": 118,
+    "volume": 0.42
+  },
+  "publicacao": "Demorou pra responder e ela marcou com outra? 😩 Com uma página BelezaPronta sua cliente vê serviços, preços e fotos num link só, e já pede o horário no WhatsApp. A partir de R$ 197, pagamento único. Link na bio! #manicure #naildesigner #lashdesigner #salaodebeleza #empreendedorismofeminino #agendaonline",
+  "cenas": [
+    {
+      "tipo": "gancho",
+      "emoji": "😱",
+      "texto": "Perdendo\n*cliente*\nno zap?",
+      "fala": "Você está perdendo cliente no WhatsApp e nem percebe!"
+    },
+    {
+      "tipo": "chat",
+      "titulo": "Já aconteceu?",
+      "contato": "Cliente nova",
+      "avatar": "💅",
+      "mensagens": [
+        {
+          "de": "cliente",
+          "texto": "Oi! Quanto custa o alongamento?",
+          "hora": "14:02"
+        },
+        {
+          "de": "cliente",
+          "texto": "Tem horário no sábado?",
+          "hora": "14:03"
+        },
+        {
+          "de": "cliente",
+          "texto": "??",
+          "hora": "14:41"
+        }
+      ],
+      "selo": "Marcou com outra 💔",
+      "fala": "Ela pergunta o preço, você está atendendo, demora pra responder... e ela marca com outra."
+    },
+    {
+      "tipo": "celular",
+      "titulo": "Tudo num *link* só",
+      "captura": "demos/manicure/",
+      "selos": [
+        "Preços",
+        "Fotos",
+        "Agenda"
+      ],
+      "fala": "Com uma página Beleza Pronta, ela vê seus serviços, preços e fotos num link só, e já pede o horário."
+    },
+    {
+      "tipo": "lista",
+      "titulo": "E mais:",
+      "itens": [
+        {
+          "icone": "📱",
+          "texto": "Abre rápido no celular"
+        },
+        {
+          "icone": "📸",
+          "texto": "Vai no link da bio"
+        },
+        {
+          "icone": "⏱️",
+          "texto": "Pronta em até 7 dias úteis"
+        }
+      ],
+      "fala": "Abre rápido no celular, vai no link da bio e fica pronta em até sete dias úteis."
+    },
+    {
+      "tipo": "chamada",
+      "preco": "R$ 197",
+      "precoRotulo": "a partir de",
+      "rodape": "Pagamento único · sem mensalidade",
+      "botao": "Link na bio",
+      "legenda": false,
+      "fala": "Tudo isso a partir de cento e noventa e sete reais, pagamento único e sem mensalidade obrigatória. Toca no link da bio e veja as demonstrações!"
+    }
+  ]
+}

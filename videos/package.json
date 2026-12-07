@@ -1,0 +1,15 @@
+{
+  "name": "belezapronta-videos",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Gerador de vídeos curtos (Shorts/Reels/TikTok) da BelezaPronta: narração, legendas animadas, trilha e efeitos.",
+  "type": "module",
+  "scripts": {
+    "gerar": "node gerar.mjs",
+    "modelos": "bash baixar-modelos.sh"
+  },
+  "dependencies": {
+    "@fontsource/poppins": "^5.1.0",
+    "@fontsource/playfair-display": "^5.1.0"
+  }
+}

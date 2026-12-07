@@ -6,7 +6,7 @@ import { join, dirname, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const skip = new Set(["node_modules", ".git", "tests", "test-results", ".wrangler"]);
+const skip = new Set(["node_modules", ".git", "tests", "test-results", ".wrangler", "videos"]);
 
 function walk(dir, out = []) {
   for (const name of readdirSync(dir)) {

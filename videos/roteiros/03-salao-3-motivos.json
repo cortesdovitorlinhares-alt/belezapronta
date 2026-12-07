@@ -1,0 +1,67 @@
+{
+  "id": "03-salao-3-motivos",
+  "titulo": "3 motivos pro seu salão ter uma página própria",
+  "voz": "pf_dora",
+  "velocidade": 1.12,
+  "alvo": 30,
+  "musica": {
+    "estilo": "lofi",
+    "bpm": 108,
+    "volume": 0.45
+  },
+  "publicacao": "3 motivos pro seu salão ter uma página própria ✨ 1) passa confiança 2) a cliente escolhe a profissional 3) pronta pro Google, com endereço e horários. Sem mensalidade obrigatória, a partir de R$ 197. Link na bio! #salaodebeleza #cabeleireira #empreendedorismo #beleza #marketingparasalao",
+  "cenas": [
+    {
+      "tipo": "gancho",
+      "emoji": "✨",
+      "texto": "*3 motivos*\npro seu salão\nter página",
+      "tamanho": 112,
+      "fala": "Três motivos pro seu salão ter uma página própria. E o terceiro pouca gente aproveita!"
+    },
+    {
+      "tipo": "foto",
+      "titulo": "1. Passa *confiança*",
+      "imagem": "assets/img/demo-salao.webp",
+      "fala": "Um: passa confiança. Visual elegante, com as cores da sua marca e fotos do seu trabalho."
+    },
+    {
+      "tipo": "celular",
+      "titulo": "2. Ela escolhe\na *profissional*",
+      "captura": "demos/salao/",
+      "selos": [
+        "Serviço",
+        "Profissional",
+        "Horário"
+      ],
+      "fala": "Dois: a cliente escolhe o serviço, a profissional da sua equipe e o horário."
+    },
+    {
+      "tipo": "lista",
+      "titulo": "3. Pronta pro *Google*",
+      "itens": [
+        {
+          "icone": "📍",
+          "texto": "Endereço completo"
+        },
+        {
+          "icone": "🕘",
+          "texto": "Horário de atendimento"
+        },
+        {
+          "icone": "🔎",
+          "texto": "Preparada para buscas locais"
+        }
+      ],
+      "fala": "Três: é preparada pro Google, com endereço e horário de atendimento."
+    },
+    {
+      "tipo": "chamada",
+      "preco": "R$ 197",
+      "precoRotulo": "a partir de",
+      "rodape": "Sem mensalidade obrigatória",
+      "botao": "Link na bio",
+      "legenda": false,
+      "fala": "Sem mensalidade obrigatória, a partir de cento e noventa e sete reais. Chama a gente no link da bio e veja a demonstração de salão!"
+    }
+  ]
+}
