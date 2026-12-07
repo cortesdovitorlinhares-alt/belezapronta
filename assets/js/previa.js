@@ -251,6 +251,19 @@
     return dias.map(function (d) { return DIAS[d]; }).join(", ").replace(/^./, function (c) { return c.toUpperCase(); });
   }
 
+  // Um intervalo simples no texto pode virar dois períodos de preferência.
+  // Não inferimos dias nem disponibilidade real a partir do texto.
+  function periodosDoHorario(texto) {
+    var p = /^\s*(\d{1,2})(?:[hH]([0-5]\d)?|:([0-5]\d))\s*(?:às|as|até|[-–])\s*(\d{1,2})(?:[hH]([0-5]\d)?|:([0-5]\d))\s*$/i.exec(texto || "");
+    if (!p || +p[1] >= 24 || +p[4] >= 24) return null;
+    var ai = p[2] || p[3] || "00", fi = p[5] || p[6] || "00";
+    var ini = +p[1] * 60 + +ai, fim = +p[4] * 60 + +fi;
+    if (ini >= 720 || fim <= 720) return null;
+    var abre = String(+p[1]).padStart(2, "0") + ":" + ai;
+    var fecha = String(+p[4]).padStart(2, "0") + ":" + fi;
+    return { abre: abre, fecha: fecha, lista: [abre + "–12:00", "12:00–" + fecha] };
+  }
+
   function montarAgenda(m) {
     var form = $("form[data-booking]");
     if (!form || !window.BelezaAgenda) return;
@@ -263,18 +276,24 @@
     servicos.forEach(function (n) { var o = el("option", null, n); o.value = n; sel.appendChild(o); });
     var ag = m.agenda || null;
     var lista = ag ? horarios(ag.abre, ag.fecha) : [];
+    var periodos = periodosDoHorario(m.horarios);
     if (ag && ag.dias && ag.dias.length && lista.length) {
+      if (periodos && periodos.abre === ag.abre && periodos.fecha === ag.fecha) {
+        lista = periodos.lista;
+        $("[data-agenda-rotulo]").textContent = "Período";
+      }
       var fechados = [0, 1, 2, 3, 4, 5, 6].filter(function (d) { return ag.dias.indexOf(d) === -1; });
       form.setAttribute("data-closed", fechados.join(","));
       form.setAttribute("data-hours", lista.join(","));
       form.setAttribute("data-hours-sat", ag.dias.indexOf(6) === -1 ? "" : lista.join(","));
       $("[data-agenda-dica]").textContent = resumoDias(ag.dias.slice().sort());
     } else {
-      // Sem agenda informada: a cliente escolhe o período e a profissional confirma
-      form.setAttribute("data-hours", "Manhã,Tarde,Noite");
-      form.setAttribute("data-hours-sat", "Manhã,Tarde,Noite");
+      // Não há dias estruturados: o dia e o período são só preferências.
+      var opcoes = periodos ? periodos.lista.join(",") : "Manhã,Tarde,Noite";
+      form.setAttribute("data-hours", opcoes);
+      form.setAttribute("data-hours-sat", opcoes);
       $("[data-agenda-rotulo]").textContent = "Período";
-      $("[data-agenda-dica]").textContent = "A profissional confirma o horário";
+      $("[data-agenda-dica]").textContent = "A profissional confirma o dia e o horário";
     }
     form.setAttribute("data-business", m.negocio || "");
     form.setAttribute("data-agenda-whatsapp", whatsappNegocio || "00000000000");
