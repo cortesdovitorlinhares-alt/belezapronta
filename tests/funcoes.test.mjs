@@ -116,30 +116,32 @@ test("pedido repetido (clique duplo) devolve o mesmo pedido, sem novo checkout",
   } finally { fake.restaurar(); }
 });
 
-test("sem API do Asaas: pedido registrado e link fixo certo para a escolha", async () => {
-  const env = ambienteCompleto({ ASAAS_API_KEY: undefined });
+test("sem API ou webhook do Asaas: pedido registrado sem cobrança genérica", async () => {
   const fake = instalarFetchFalso();
   try {
-    for (const [ext, total] of [[null, 197], [".com.br", 347], [".com", 347], ["ambos", 447]]) {
-      const { status, dados } = await criarPedido(env, corpoPedido({ extensao: ext, dominio: ext ? "anateste" : "" }));
-      assert.equal(status, 201, JSON.stringify(dados));
-      assert.equal(dados.pedido.modoPagamento, "link");
-      assert.equal(dados.pedido.total, total);
-      assert.equal(dados.pagarUrl, catalogo.links[chaveDoPedido(ext)].url);
+    for (const missing of ["ASAAS_API_KEY", "ASAAS_WEBHOOK_TOKEN"]) {
+      const env = ambienteCompleto({ [missing]: undefined });
+      for (const [ext, total] of [[null, 197], [".com.br", 347], [".com", 347], ["ambos", 447]]) {
+        const { status, dados } = await criarPedido(env, corpoPedido({ extensao: ext, dominio: ext ? "anateste" : "" }));
+        assert.equal(status, 201, JSON.stringify(dados));
+        assert.equal(dados.pedido.modoPagamento, "link");
+        assert.equal(dados.pedido.total, total);
+        assert.equal(dados.pagarUrl, null);
+      }
     }
     assert.equal(fake.checkouts().length, 0);
-    assert.match(fake.emails()[0].text, /confira manualmente/);
+    assert.match(fake.emails()[0].text, /cobrança no Asaas/);
   } finally { fake.restaurar(); }
 });
 
-test("checkout do Asaas falhou: não perde a venda, usa o link fixo", async () => {
+test("checkout do Asaas falhou: mantém o pedido sem exibir um link genérico", async () => {
   const env = ambienteCompleto();
   const fake = instalarFetchFalso({ asaasFalha: true });
   try {
     const { status, dados } = await criarPedido(env, corpoPedido());
     assert.equal(status, 201);
     assert.equal(dados.pedido.modoPagamento, "link");
-    assert.equal(dados.pagarUrl, catalogo.links.plano.url);
+    assert.equal(dados.pagarUrl, null);
   } finally { fake.restaurar(); }
 });
 

@@ -5,9 +5,8 @@
  *   1. a cliente monta o pedido; o domínio é consultado (/api/dominio);
  *   2. o pedido é REGISTRADO no servidor (/api/pedidos) e ganha protocolo;
  *   3. só então aparece o botão de pagamento (checkout do Asaas ligado ao
- *      pedido, ou link fixo se a API do Asaas ainda não estiver ativa).
- * Fluxo simples (sem banco): protocolo gerado aqui, pedido enviado pelo
- * WhatsApp e link fixo do Asaas — igual à primeira versão do site.
+ *      pedido). Sem integração, a equipe envia uma cobrança identificada.
+ * Fluxo simples (sem banco): protocolo gerado aqui e pedido enviado pelo WhatsApp.
  *
  * Preços, links e formas de pagamento vêm de /assets/data/catalogo.js.
  */
@@ -226,22 +225,22 @@
     return linhas.join("\n");
   }
 
-  function mostrarPagamento(p, pagarUrl, acompanharUrl, abrirNovaAba) {
+  function mostrarPagamento(p, pagarUrl, acompanharUrl) {
     pedidoAtual = p;
     pay.querySelector("[data-order-id]").textContent = p.id;
     pay.querySelector("[data-pay-total]").textContent = money(p.total);
     pay.querySelector("[data-domain-pending]").hidden = p.dominioStatus !== "verificacao_solicitada";
 
     var link = pay.querySelector("[data-pay-link]");
-    link.href = pagarUrl;
+    link.hidden = !pagarUrl;
+    if (pagarUrl) link.href = pagarUrl;
+    else link.removeAttribute("href");
     link.textContent = "Pagar com " + textoFormas() + " no Asaas";
-    if (abrirNovaAba) { link.target = "_blank"; link.rel = "noopener noreferrer"; } else { link.removeAttribute("target"); link.removeAttribute("rel"); }
-    pay.querySelector("[data-pay-hint]").textContent = abrirNovaAba
-      ? "O pagamento abre em outra aba. Esta página continua aberta com o número do seu pedido."
-      : "A página de pagamento do Asaas abre em seguida. Depois de pagar, você volta para a página do seu pedido.";
+    pay.querySelector("[data-pay-hint]").textContent = pagarUrl
+      ? "A página de pagamento do Asaas abre em seguida. Depois de pagar, você volta para a página do seu pedido."
+      : "Envie o pedido pelo WhatsApp. A equipe entrega uma cobrança com o número do seu pedido.";
 
     pay.querySelector("[data-maint]").hidden = !p.manutencao;
-    pay.querySelector("[data-maint-link]").href = catalogo.links.manutencao.url;
 
     var track = pay.querySelector("[data-track-link]");
     track.hidden = !acompanharUrl;
@@ -265,7 +264,7 @@
         guardarPedido(r.data.pedido.id, token);
         pay.querySelector("[data-order-saved]").textContent =
           "Seu pedido está registrado. Guarde o número acima: ele identifica você, a opção escolhida e o domínio pedido.";
-        mostrarPagamento(r.data.pedido, r.data.pagarUrl, r.data.acompanharUrl, r.data.pedido.modoPagamento !== "api");
+        mostrarPagamento(r.data.pedido, r.data.pagarUrl, r.data.acompanharUrl);
         return true;
       }
       if (r.status === 503 && r.data && r.data.fallback) return "fallback";
@@ -287,7 +286,6 @@
     // Sem banco de pedidos: protocolo local e pedido pelo WhatsApp.
     var e = extensaoEscolhida();
     var indeterminado = dominioIndeterminado();
-    var cobrar = e && !indeterminado ? e : null;
     var p = {
       id: "BP-" + token.slice(0, 8).toUpperCase(),
       total: totalAgora(),
@@ -296,9 +294,9 @@
       dominioStatus: e ? (indeterminado ? "verificacao_solicitada" : "disponivel") : null,
       manutencao: el.maintenance.checked
     };
-    mostrarPagamento(p, catalogo.links[cobrar ? "plano+" + cobrar : "plano"].url, null, true);
+    mostrarPagamento(p, null, null);
     pay.querySelector("[data-order-saved]").textContent =
-      "Antes de pagar, toque em \"Falar no WhatsApp\" e envie o pedido: assim ligamos o pagamento ao seu pedido.";
+      "Toque em \"Falar no WhatsApp\" para enviar seu pedido à equipe.";
   }
 
   form.addEventListener("change", function (e) {
@@ -342,7 +340,7 @@
       });
     }).finally(function () {
       el.submit.disabled = false;
-      el.submit.textContent = "Registrar pedido e ir para o pagamento";
+      el.submit.textContent = "Registrar pedido e continuar";
     });
   });
 
@@ -365,7 +363,7 @@
   el.submit.disabled = true;
   update();
   Promise.all([
-    import("/assets/data/catalogo.js?v=20261208b"),
+    import("/assets/data/catalogo.js?v=20261209b"),
     fetchJson("/api/status", {}, 5000)
   ]).then(function (res) {
     catalogo = res[0].default;
