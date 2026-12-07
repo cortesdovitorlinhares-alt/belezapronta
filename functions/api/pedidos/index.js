@@ -11,7 +11,7 @@
  */
 
 import catalogo, { totalDoPedido } from "../../../assets/data/catalogo.js";
-import { json, erro, mesmaOrigem, lerJson, texto, EMAIL, normalizarWhatsapp } from "../../_lib/http.js";
+import { json, erro, mesmaOrigem, lerJson, texto, EMAIL, normalizarWhatsapp, linkWhatsapp, mensagemLinkPedido } from "../../_lib/http.js";
 import { protocolo, sha256 } from "../../_lib/seguranca.js";
 import { normalizarNome, validarNome, consultarDisponibilidade, EXTENSOES } from "../../_lib/dominio.js";
 import { asaasApiConfigurada, criarCheckout, webhookConfigurado } from "../../_lib/asaas.js";
@@ -43,8 +43,14 @@ function resposta(pedido, token, origem, extra = {}) {
   };
 }
 
-function textoAviso(p) {
+function textoAviso(p, acompanharUrl) {
+  const zap = linkWhatsapp(p.whatsapp, mensagemLinkPedido(p.nome, p.id, acompanharUrl));
   const linhas = [
+    "👉 Enviar o link do pedido no WhatsApp da cliente (1 toque):",
+    zap || "(WhatsApp inválido — copie o link abaixo)",
+    "",
+    `Link do pedido da cliente: ${acompanharUrl}`,
+    "",
     `Pedido: ${p.id}`,
     `Status: aguardando pagamento`,
     `Total: R$ ${(p.total_centavos / 100).toFixed(2).replace(".", ",")}`,
@@ -167,7 +173,7 @@ export async function onRequestPost({ request, env, waitUntil }) {
 
   const aviso = tentarAviso(env, {
     assunto: `Novo pedido ${pedido.id} — ${nome} (${negocio})`,
-    texto: textoAviso(pedido),
+    texto: textoAviso(pedido, urlsDoPedido(origem, pedido.id, token).acompanhar),
     responderPara: pedido.email || undefined
   });
   if (typeof waitUntil === "function") waitUntil(aviso); else await aviso;

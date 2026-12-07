@@ -157,6 +157,11 @@
     if (!pub.hidden) { pub.href = p.urlPublicada; pub.textContent = "Abrir minha página"; }
     $("[data-dominio-nota]").hidden = p.tipo !== "cortesia" || p.etapa === "material_pendente";
     passos.hidden = p.tipo === "cortesia";
+    var guardar = $("[data-guardar-link]");
+    var link = location.origin + "/pedido/?id=" + encodeURIComponent(p.id) + "&t=" + encodeURIComponent(token);
+    guardar.href = "https://wa.me/?text=" + encodeURIComponent(
+      "Meu pedido BelezaPronta " + p.id + " — acompanhar, enviar fotos e ver a prévia: " + link);
+    guardar.hidden = p.etapa === "publicado";
     card.hidden = false;
   }
 

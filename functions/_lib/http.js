@@ -54,3 +54,17 @@ export function normalizarWhatsapp(valor) {
   if (d.length >= 12 && d.startsWith("55")) d = d.slice(2);
   return /^[1-9]{2}9?\d{8}$/.test(d) ? d : "";
 }
+
+/** Link wa.me que abre a conversa com a cliente já com a mensagem pronta. */
+export function linkWhatsapp(numero, mensagem) {
+  const d = normalizarWhatsapp(numero);
+  return d ? `https://wa.me/55${d}?text=${encodeURIComponent(mensagem)}` : "";
+}
+
+/** Mensagem padrão com o link do pedido para mandar à cliente. */
+export function mensagemLinkPedido(nome, id, url) {
+  const primeiro = String(nome || "").trim().split(/\s+/)[0] || "";
+  return `Oi${primeiro ? ", " + primeiro : ""}! Aqui é da BelezaPronta 💜 Seu pedido ${id} está registrado. ` +
+    `Por este link você acompanha tudo, envia as fotos e informações e vê a prévia do seu site: ${url}\n` +
+    `Guarde esta mensagem. Qualquer dúvida, é só responder aqui.`;
+}

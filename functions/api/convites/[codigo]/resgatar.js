@@ -6,7 +6,7 @@
  * (clique duplo) devolve o mesmo pedido. Não muda nenhum preço público.
  */
 
-import { json, erro, mesmaOrigem, lerJson, texto, EMAIL, normalizarWhatsapp } from "../../../_lib/http.js";
+import { json, erro, mesmaOrigem, lerJson, texto, EMAIL, normalizarWhatsapp, linkWhatsapp, mensagemLinkPedido } from "../../../_lib/http.js";
 import { protocolo, sha256 } from "../../../_lib/seguranca.js";
 import { conviteDoCodigo, expirado } from "../../../_lib/convites.js";
 import { MODELOS } from "../../../_lib/modelos.js";
@@ -83,7 +83,12 @@ export async function onRequestPost({ request, env, params, waitUntil }) {
       `Convite "${convite.rotulo}" usado agora. Pedido de cortesia ${id}.`,
       `Nome: ${nome} — Negócio: ${negocio} — WhatsApp: ${whatsapp}`,
       `Modelo escolhido: ${MODELOS[modelo].nome}`,
-      "Próximo passo: ela envia fotos e informações pela página do pedido."
+      "Próximo passo: ela envia fotos e informações pela página do pedido.",
+      "",
+      "👉 Enviar o link do pedido no WhatsApp dela (1 toque):",
+      linkWhatsapp(whatsapp, mensagemLinkPedido(nome, id, `${origem}/pedido/?id=${id}&t=${token}`)),
+      "",
+      `Link do pedido dela: ${origem}/pedido/?id=${id}&t=${token}`
     ].join("\n"),
     responderPara: email || undefined
   });
