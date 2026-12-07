@@ -1,1 +1,4 @@
+# Visual novo (site-v2) para quem já aprovou; as regras específicas vêm antes da geral
+/s/estudio-nay-linhares  /site-v2/  200
 /s/*  /site/  200
+/s2/*  /site-v2/  200
