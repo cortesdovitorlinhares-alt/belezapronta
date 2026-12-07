@@ -210,7 +210,12 @@ const DEMOS = [
     await page.locator("label[for=dominio]").click();
     await page.locator("#nome-dominio").fill("anateste");
     await page.locator("form[data-checkout] [type=submit]").click();
-    assert(await page.locator("[data-card]").isHidden(), "sem link para plano + domínio, o cartão não deveria aparecer");
+    assert(await page.locator("[data-card]").isHidden(), "sem link para plano + .com.br, o cartão não deveria aparecer");
+    await page.locator("[data-edit-order]").click();
+    await page.locator("label[for=ext-com]").click();
+    await page.locator("form[data-checkout] [type=submit]").click();
+    assert(await page.locator("[data-card]").isVisible(), "plano + .com deveria mostrar o cartão");
+    assert((await page.locator("[data-card] a").getAttribute("href")).includes("gg6ghuv79b0f6msp"), "link do .com errado");
     await page.close();
   });
   await test("contratar: com chave Pix, gera código com valor e pedido", async () => {

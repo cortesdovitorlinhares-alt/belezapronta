@@ -24,7 +24,7 @@
   var PAYMENT_LINKS = {
     "plano": "https://www.asaas.com/000/c/ck46r6th6m97fdhq", // R$ 197
     "plano+.com.br": "", // R$ 317
-    "plano+.com": ""     // R$ 347
+    "plano+.com": "https://www.asaas.com/000/c/gg6ghuv79b0f6msp" // R$ 347
   };
 
   var form = document.querySelector("form[data-checkout]");
