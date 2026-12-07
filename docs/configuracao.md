@@ -2,7 +2,7 @@
 
 Ordem recomendada: **prévia primeiro, com o Asaas em sandbox**. Só depois produção.
 
-Sem nada configurado, o site já funciona no **modo simples**: pedido com protocolo gerado no navegador, link fixo do Asaas e pedido enviado pelo WhatsApp. Cada item abaixo liga uma parte do **modo completo**.
+Sem nada configurado, o site já funciona no **modo simples**: pedido com protocolo gerado no navegador e envio pelo WhatsApp. A equipe emite uma cobrança identificada no Asaas depois de receber os dados. Cada item abaixo liga uma parte do **modo completo**.
 
 | O que liga | Precisa de |
 | --- | --- |
@@ -74,7 +74,7 @@ A página de pagamento mostra **nome completo, CPF, e-mail, telefone e cidade**.
 4. Se o Asaas recusar a URL de retorno do checkout, cadastre o endereço do site nos dados comerciais da conta.
 5. Depois de tudo certo, repita com a chave de **produção** nas variáveis de **Production**.
 
-Sem a API, o pedido continua sendo registrado (com D1) e a cliente paga pelo link fixo; o aviso no Gmail diz "confira manualmente". Pagamentos por link que chegarem pelo webhook sem pedido ligado geram um e-mail "Atenção" para conferência.
+Sem a API e o webhook configurados, o pedido continua sendo registrado (com D1) e a equipe recebe um aviso para emitir uma cobrança identificada no Asaas. O site só mostra o botão de pagamento quando existe um checkout vinculado ao pedido. Pagamentos por link que chegarem pelo webhook sem pedido ligado geram um e-mail "Atenção" para conferência.
 
 ---
 

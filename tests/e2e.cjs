@@ -278,16 +278,15 @@ const DEMOS = [
     await page.waitForFunction(() => /Já tem dono/.test(document.querySelector("[data-domain-status]").textContent));
     await page.close();
   });
-  await test("contratar sem banco: link fixo certo em nova aba e pedido pelo WhatsApp", async () => {
+  await test("contratar sem banco: só envia o pedido pelo WhatsApp", async () => {
     const { page, problems } = await abrirContratar(base);
     await preencher(page, { dominio: "anateste", manutencao: true });
     await page.locator("[data-submit]").click();
     await page.locator("[data-pay]").waitFor();
     const link = page.locator("[data-pay-link]");
-    assert((await link.getAttribute("href")).endsWith("gg6ghuv79b0f6msp"), "link do plano + domínio errado");
-    assert((await link.getAttribute("target")) === "_blank" && /noopener/.test(await link.getAttribute("rel")), "link fixo deveria abrir em nova aba com noopener");
-    assert(await page.locator("[data-maint]").isVisible(), "assinatura da manutenção ausente");
-    assert((await page.locator("[data-maint-link]").getAttribute("href")).endsWith("dg7pzog5hynpdkhi"), "link da manutenção errado");
+    assert(await link.isHidden(), "link de pagamento genérico deveria ficar oculto");
+    assert((await link.getAttribute("href")) === null, "checkout genérico não deve ficar disponível");
+    assert(await page.locator("[data-maint]").isVisible(), "informação da manutenção ausente");
     assert(await page.locator("[data-track-link]").isHidden(), "sem banco não há página de acompanhamento");
     await page.locator("[data-whatsapp-order]").click();
     const msg = await page.locator("#wa-dialog [data-wa-preview]").textContent();

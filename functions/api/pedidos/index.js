@@ -6,18 +6,18 @@
  * (clique duplo, internet instável) devolve o mesmo pedido.
  *
  * Com a API do Asaas configurada: cria um checkout ligado ao pedido
- * (externalReference) e devolve o link dele. Sem a API: devolve o link fixo
- * do catálogo e avisa por e-mail, para a conferência manual.
+ * (externalReference) e devolve o link dele. Sem API/webhook, registra o pedido
+ * e avisa por e-mail para a equipe emitir uma cobrança identificada.
  */
 
-import catalogo, { chaveDoPedido, totalDoPedido } from "../../../assets/data/catalogo.js";
+import catalogo, { totalDoPedido } from "../../../assets/data/catalogo.js";
 import { json, erro, mesmaOrigem, lerJson, texto, EMAIL, normalizarWhatsapp } from "../../_lib/http.js";
 import { protocolo, sha256 } from "../../_lib/seguranca.js";
 import { normalizarNome, validarNome, consultarDisponibilidade, EXTENSOES } from "../../_lib/dominio.js";
-import { asaasApiConfigurada, criarCheckout } from "../../_lib/asaas.js";
+import { asaasApiConfigurada, criarCheckout, webhookConfigurado } from "../../_lib/asaas.js";
 import { tentarAviso } from "../../_lib/email.js";
 import {
-  inserirPedido, pedidoPorTokenHash, salvarCheckout, salvarLinkFixo, mudarModo, visaoPublica, agoraIso
+  inserirPedido, pedidoPorTokenHash, salvarCheckout, mudarModo, visaoPublica, agoraIso
 } from "../../_lib/pedidos.js";
 
 
@@ -33,22 +33,22 @@ function urlsDoPedido(origem, id, token) {
 
 function resposta(pedido, token, origem, extra = {}) {
   const urls = urlsDoPedido(origem, pedido.id, token);
+  const publico = visaoPublica(pedido);
   return {
-    pedido: visaoPublica(pedido),
+    pedido: publico,
     token,
-    pagarUrl: pedido.link_pagamento,
+    pagarUrl: publico.linkPagamento,
     acompanharUrl: urls.acompanhar,
-    manutencaoUrl: pedido.manutencao ? catalogo.links.manutencao.url : null,
     ...extra
   };
 }
 
-function textoAviso(p, linkFixo) {
+function textoAviso(p) {
   const linhas = [
     `Pedido: ${p.id}`,
     `Status: aguardando pagamento`,
     `Total: R$ ${(p.total_centavos / 100).toFixed(2).replace(".", ",")}`,
-    `Pagamento: ${p.modo_pagamento === "api" ? "checkout do Asaas ligado ao pedido (confirmação automática)" : "link fixo do Asaas — confira manualmente no painel"}`,
+    `Pagamento: ${p.modo_pagamento === "api" ? "checkout do Asaas ligado ao pedido (confirmação automática)" : "emita uma cobrança no Asaas com o número deste pedido"}`,
     "",
     `Nome: ${p.nome}`,
     `Negócio: ${p.negocio}`,
@@ -63,7 +63,6 @@ function textoAviso(p, linkFixo) {
       ? "parecia disponível na consulta (incluído no total)"
       : "NÃO foi possível verificar: confira e cobre o adicional depois"}`);
   }
-  if (linkFixo) linhas.push("", `Link enviado à cliente: ${linkFixo}`);
   return linhas.join("\n");
 }
 
@@ -124,8 +123,7 @@ export async function onRequestPost({ request, env, waitUntil }) {
 
   const extensaoCobrada = dominioStatus === "disponivel" ? extensao : null;
   const total = totalDoPedido(catalogo, extensaoCobrada);
-  const linkFixo = catalogo.links[chaveDoPedido(extensaoCobrada)];
-  const usarApi = asaasApiConfigurada(env);
+  const usarApi = asaasApiConfigurada(env) && webhookConfigurado(env);
 
   const pedido = {
     id: protocolo("BP"),
@@ -152,7 +150,6 @@ export async function onRequestPost({ request, env, waitUntil }) {
     return erro("Não foi possível registrar o pedido. Tente de novo em instantes.", 500);
   }
 
-  let avisoLinkFixo = null;
   if (usarApi) {
     try {
       const checkout = await criarCheckout(env, pedido, urlsDoPedido(origem, pedido.id, token));
@@ -160,22 +157,17 @@ export async function onRequestPost({ request, env, waitUntil }) {
       pedido.asaas_checkout_id = checkout.id;
       pedido.link_pagamento = checkout.link;
     } catch (e) {
-      // Não perde a venda: cai para o link fixo e avisa para conferir à mão.
-      console.error("Checkout do Asaas falhou, usando link fixo:", e && e.message);
+      // O pedido permanece registrado para uma cobrança identificada manual.
+      console.error("Checkout do Asaas falhou, pedido mantido para cobrança manual:", e && e.message);
       await mudarModo(env.DB, pedido.id, "link");
       pedido.modo_pagamento = "link";
     }
-  }
-  if (pedido.modo_pagamento === "link") {
-    await salvarLinkFixo(env.DB, pedido.id, linkFixo.url);
-    pedido.link_pagamento = linkFixo.url;
-    avisoLinkFixo = linkFixo.url;
   }
   pedido.status = "aguardando_pagamento";
 
   const aviso = tentarAviso(env, {
     assunto: `Novo pedido ${pedido.id} — ${nome} (${negocio})`,
-    texto: textoAviso(pedido, avisoLinkFixo),
+    texto: textoAviso(pedido),
     responderPara: pedido.email || undefined
   });
   if (typeof waitUntil === "function") waitUntil(aviso); else await aviso;
