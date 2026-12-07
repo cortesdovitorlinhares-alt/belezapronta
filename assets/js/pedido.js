@@ -122,7 +122,7 @@
     if (p.status === "aguardando_pagamento") {
       if (retorno === "sucesso") t += " Se você acabou de pagar, aguarde: a confirmação do Asaas pode levar alguns minutos (no cartão, às vezes passa por análise).";
       else if (p.linkPagamento) t += " Se ainda não pagou, use o botão abaixo.";
-      if (p.modoPagamento === "link") t += " Pagou por link? Mande o número do pedido no WhatsApp para ligarmos o pagamento a ele.";
+      if (p.modoPagamento === "link") t += " Fale com a equipe pelo WhatsApp para receber a cobrança identificada.";
     }
     texto.textContent = t;
 

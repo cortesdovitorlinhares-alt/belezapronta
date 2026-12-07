@@ -7,8 +7,8 @@
  *   ASAAS_AMBIENTE        "sandbox" ou "producao" (obrigatório)
  *   ASAAS_WEBHOOK_TOKEN   token do webhook, 32 a 255 caracteres, diferente da API key
  *
- * Sem ASAAS_API_KEY + ASAAS_AMBIENTE, o site usa os links fixos do catálogo
- * (o pedido é registrado antes e a conferência do pagamento é manual).
+ * Sem a API e o webhook, o pedido fica registrado para a equipe emitir
+ * uma cobrança identificada manualmente.
  */
 
 import catalogo from "../../assets/data/catalogo.js";

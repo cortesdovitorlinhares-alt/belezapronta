@@ -59,11 +59,14 @@ Hoje: R$ 197 e R$ 447 aceitam **só cartão**; R$ 347 e a manutenção aceitam *
 
 Renomeie também: R$ 347 → `BelezaPronta – Plano + Domínio próprio`; R$ 447 → `BelezaPronta – Plano + Domínios .com.br e .com`.
 
-### 2.2 API e webhook (sandbox primeiro)
+### 2.2 Sem a API (cobrança manual identificada)
+Enquanto a API não estiver ligada, o pedido fica registrado e **o site não mostra botão de pagamento**. Você recebe o e-mail do pedido e cria a cobrança no Asaas (**Cobranças → Nova cobrança**), com o número **BP-…** na descrição, e manda o link pelo WhatsApp. Os links fixos antigos não são mais oferecidos (só a assinatura da manutenção é enviada pela equipe).
+
+### 2.3 API e webhook (sandbox primeiro)
 1. Crie conta em https://sandbox.asaas.com → **Integrações → Chaves de API** → gerar → cole em `ASAAS_API_KEY` 🔒 (Preview) e crie `ASAAS_AMBIENTE` = `sandbox`.
 2. **Integrações → Webhooks → Criar**: URL `https://piloto-convite.belezapronta.pages.dev/api/asaas/webhook`; token = uma senha de 40+ caracteres (a mesma em `ASAAS_WEBHOOK_TOKEN` 🔒); eventos `CHECKOUT_PAID`, `CHECKOUT_EXPIRED`, `CHECKOUT_CANCELED`, `PAYMENT_CONFIRMED`, `PAYMENT_RECEIVED`, `PAYMENT_REFUNDED`.
 3. Faça um pedido na prévia e pague com o cartão de teste do sandbox: a página do pedido deve mostrar **Pagamento confirmado** sozinha.
 4. Só depois repita com a chave de produção (`ASAAS_AMBIENTE` = `producao`) nas variáveis de **Production**.
 
-### 2.3 (Opcional) Login extra para ver fotos
+### 2.4 (Opcional) Login extra para ver fotos
 **Zero Trust → Access → Applications → Self-hosted**, caminho `/api/material/foto`, política *Allow* para o seu Gmail. Os links já são assinados e vencem; isto é uma camada a mais.

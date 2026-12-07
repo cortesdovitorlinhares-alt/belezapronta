@@ -58,11 +58,6 @@ export async function salvarCheckout(db, id, checkoutId, link) {
     .bind(checkoutId, link, agoraIso(), id).run();
 }
 
-export async function salvarLinkFixo(db, id, link) {
-  await db.prepare("UPDATE pedidos SET link_pagamento = ?, atualizado_em = ? WHERE id = ?")
-    .bind(link, agoraIso(), id).run();
-}
-
 /** Confere o token do link de acompanhamento. Devolve o pedido ou null. */
 export async function pedidoComToken(db, id, token) {
   if (!/^BP-[A-Z0-9]{8}$/.test(id || "") || !/^[a-f0-9]{48}$/.test(token || "")) return null;
@@ -84,7 +79,8 @@ export function visaoPublica(p) {
     dominioStatus: p.dominio_status,
     manutencao: Boolean(p.manutencao),
     modoPagamento: p.modo_pagamento,
-    linkPagamento: p.status === STATUS.AGUARDANDO ? p.link_pagamento || null : null,
+    // Só mostra link de pagamento quando a cobrança está ligada ao pedido (checkout da API)
+    linkPagamento: p.status === STATUS.AGUARDANDO && p.modo_pagamento === "api" ? p.link_pagamento || null : null,
     primeiroNome: String(p.nome || "").split(" ")[0],
     negocio: p.negocio,
     tipo: p.tipo || "venda",

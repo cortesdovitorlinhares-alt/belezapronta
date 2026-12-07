@@ -42,7 +42,7 @@ O site é cortesia (**sem cobrança**, preços públicos não mudam). O **link g
 ### Pedido novo
 - **Modo completo (com D1 + Resend):** chega um e-mail "Novo pedido BP-…" com dados, domínio e forma de pagamento.
 - **Com a API do Asaas:** quando pagar, chega "Pagamento confirmado: BP-…" e a página do pedido mostra a confirmação sozinha.
-- **Só com links fixos:** o e-mail diz "confira manualmente". Abra o Asaas → Cobranças → procure o valor/horário e o nome; confira com o pedido. Na dúvida, chame a cliente no WhatsApp com o número do pedido.
+- **Sem a API do Asaas:** o site **não** mostra botão de pagamento. O e-mail do pedido pede uma cobrança identificada: no Asaas, **Cobranças → Nova cobrança**, valor do pedido, e na descrição o número **BP-…**; envie o link dessa cobrança à cliente pelo WhatsApp. Assim todo pagamento tem dono.
 
 ### Domínio
 1. Pedido pago → confira de novo no registro.br (a consulta do site não reserva).
