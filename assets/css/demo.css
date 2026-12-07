@@ -133,9 +133,15 @@
 .d-card p { color: var(--d-muted); margin: 0; }
 .d-card blockquote { margin: 0 0 .75rem; font-style: italic; }
 .d-card figcaption { font-size: .9rem; color: var(--d-muted); }
+.d-team-card { display: flex; align-items: center; gap: 1rem; padding: 1rem; }
+.d-team-card h3 { margin: 0 0 .25rem; }
 .d-avatar {
-  width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; margin-bottom: .75rem;
-  background: var(--d-accent); color: var(--d-primary-dark); font-family: var(--d-heading-font); font-size: 1.5rem; font-weight: 600;
+  width: 64px; height: 64px; flex: 0 0 64px;
+  border-radius: 50%; object-fit: cover; background: var(--d-accent);
+}
+@media (min-width: 720px) {
+  .d-team-card { align-items: flex-start; flex-direction: column; padding: 1.4rem; }
+  .d-avatar { width: 80px; height: 80px; flex-basis: auto; }
 }
 .d-label-fake { display: inline-block; font-size: .72rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; background: #fff4d6; color: #4d3800; padding: .15rem .5rem; border-radius: 999px; margin-bottom: .6rem; }
 
