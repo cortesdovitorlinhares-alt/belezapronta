@@ -149,9 +149,13 @@
     window.BelezaWhatsApp.open(buildMessage(), form.querySelector("[type=submit]"));
   });
 
-  // Botões "Agendar" na lista de serviços pré-selecionam o serviço
+  // O cartão e o botão Agendar selecionam o mesmo serviço.
   document.addEventListener("click", function (e) {
     var btn = e.target.closest ? e.target.closest("[data-book]") : null;
+    if (!btn && e.target.closest && !e.target.closest("a, button, input, select, textarea, label")) {
+      var card = e.target.closest(".d-service");
+      btn = card && card.querySelector("[data-book]");
+    }
     if (!btn) return;
     e.preventDefault();
     fields.service.value = btn.getAttribute("data-book");
