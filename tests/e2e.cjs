@@ -41,6 +41,12 @@ function startServer() {
     const ok = file.startsWith(ROOT) && fs.existsSync(file) && fs.statSync(file).isFile();
     const target = ok ? file : path.join(ROOT, "404.html");
     res.writeHead(ok ? 200 : 404, { ...headers, "Content-Type": TYPES[path.extname(target)] || "application/octet-stream" });
+    // Os testes rodam em modo demonstração (sem abrir o WhatsApp de verdade).
+    // O modo real é testado à parte, com o arquivo original.
+    if (p === "/assets/js/whatsapp.js") {
+      res.end(fs.readFileSync(target, "utf8").replace(/var WHATSAPP_NUMBER = "\d*";/, 'var WHATSAPP_NUMBER = "";'));
+      return;
+    }
     fs.createReadStream(target).pipe(res);
   });
   return new Promise((resolve) => server.listen(0, "127.0.0.1", () => resolve(server)));
@@ -245,6 +251,34 @@ const DEMOS = [
     const msg = await page.locator("#wa-dialog [data-wa-preview]").textContent();
     assert(msg.includes("studioanaunhas.com.br"), "domínio normalizado ausente:\n" + msg);
     await page.close();
+  });
+
+  console.log("WhatsApp real:");
+  await test("número oficial configurado: botões viram links wa.me e o pedido abre o WhatsApp", async () => {
+    const real = fs.readFileSync(path.join(ROOT, "assets/js/whatsapp.js"), "utf8");
+    const number = (real.match(/var WHATSAPP_NUMBER = "(\d+)";/) || [])[1];
+    assert(number && /^55\d{10,11}$/.test(number), "número inválido no whatsapp.js: " + number);
+    const ctx = await browser.newContext({ ...devices["iPhone 13"] });
+    await ctx.route("**/assets/js/whatsapp.js", (r) => r.fulfill({ body: real, contentType: "text/javascript" }));
+    const opened = [];
+    await ctx.route(/wa\.me/, (r) => { opened.push(r.request().url()); r.abort(); });
+    const page = await ctx.newPage();
+    await page.goto(base + "/");
+    const href = await page.locator(".hero__actions [data-whatsapp]").getAttribute("href");
+    assert(href.startsWith("https://wa.me/" + number + "?text="), "link do hero errado: " + href);
+    // Demos continuam demonstrativas mesmo com o número configurado
+    await page.goto(base + "/demos/manicure/");
+    await page.locator("[data-whatsapp]").first().click();
+    assert(await page.locator("#wa-dialog").isVisible(), "demo deveria continuar em modo demonstração");
+    // Pedido na página de contratação vai para o WhatsApp oficial
+    await page.goto(base + "/contratar/");
+    await page.locator("#nome").fill("Ana");
+    await page.locator("#negocio").selectOption({ index: 1 });
+    await page.locator("form[data-checkout] [type=submit]").click();
+    await page.locator("[data-send-order]").click();
+    await page.waitForTimeout(500);
+    assert(opened.some((u) => u.startsWith("https://wa.me/" + number) && decodeURIComponent(u).includes("Pedido: BP")), "pedido não abriu o WhatsApp: " + opened.join(", "));
+    await ctx.close();
   });
 
   console.log("Demonstrações — agendamento:");

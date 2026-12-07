@@ -11,7 +11,7 @@
 (function () {
   "use strict";
 
-  var WHATSAPP_NUMBER = ""; // vazio = modo demonstrativo
+  var WHATSAPP_NUMBER = "5585921014878"; // (85) 92101-4878 — vazio = modo demonstrativo
 
   var isDemoPage = document.documentElement.getAttribute("data-demo") === "true";
 
