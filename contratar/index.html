@@ -4,16 +4,15 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Contratar minha página | BelezaPronta</title>
-  <meta name="description" content="Escolha o seu plano da BelezaPronta, adicione um domínio próprio (.com.br ou .com) se quiser e pague com Pix. Depois é só enviar o comprovante pelo WhatsApp.">
+  <meta name="description" content="Escolha o seu plano da BelezaPronta, adicione um domínio próprio (.com.br ou .com) se quiser e pague pelo Asaas. Seu pedido fica registrado antes do pagamento.">
   <meta name="theme-color" content="#4a1f3d">
   <link rel="canonical" href="https://belezapronta.pages.dev/contratar/">
   <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/assets/css/base.css?v=20261208">
-  <link rel="stylesheet" href="/assets/css/site.css?v=20261208">
-  <script src="/assets/js/whatsapp.js?v=20261208" defer></script>
-  <script src="/assets/js/pix.js?v=20261208" defer></script>
-  <script src="/assets/js/contratar.js?v=20261208" defer></script>
-  <script src="/assets/js/main.js?v=20261208" defer></script>
+  <link rel="stylesheet" href="/assets/css/base.css?v=20261208b">
+  <link rel="stylesheet" href="/assets/css/site.css?v=20261208b">
+  <script src="/assets/js/whatsapp.js?v=20261208b" defer></script>
+  <script src="/assets/js/contratar.js?v=20261208b" defer></script>
+  <script src="/assets/js/main.js?v=20261208b" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
@@ -33,7 +32,7 @@
       <div>
         <span class="eyebrow">Contratar</span>
         <h1 id="checkout-title">Monte o seu pedido</h1>
-        <p class="checkout__lead">Escolha seu plano e os adicionais. Na próxima etapa, você pode pagar com Pix ou cartão.</p>
+        <p class="checkout__lead">Escolha o plano e os adicionais. Primeiro registramos o seu pedido, com um número de protocolo. Depois você paga pelo Asaas, com <span data-formas>cartão</span>.</p>
 
         <form class="checkout__form" data-checkout novalidate aria-labelledby="checkout-title">
           <fieldset class="checkout__box">
@@ -43,7 +42,7 @@
                 <strong>Plano Inicial</strong>
                 <span>Página personalizada, serviços e preços, agendamento pelo WhatsApp, galeria e 1 rodada de ajustes.</span>
               </div>
-              <span class="option__price">R$ 197</span>
+              <span class="option__price" data-preco="plano">R$ 197</span>
             </div>
 
             <div class="option">
@@ -60,20 +59,22 @@
                 <span id="ext-legend" class="checkout__label">Terminação</span>
                 <div class="checkout__radios">
                   <input type="radio" id="ext-combr" name="extensao" value=".com.br" checked>
-                  <label for="ext-combr">.com.br <small>R$ 150 no 1º ano</small></label>
+                  <label for="ext-combr">.com.br <small data-preco="dominio:.com.br">R$ 150 no 1º ano</small></label>
                   <input type="radio" id="ext-com" name="extensao" value=".com">
-                  <label for="ext-com">.com <small>R$ 150 no 1º ano</small></label>
+                  <label for="ext-com">.com <small data-preco="dominio:.com">R$ 150 no 1º ano</small></label>
                   <input type="radio" id="ext-ambos" name="extensao" value="ambos">
-                  <label for="ext-ambos">Os dois <small>R$ 250 no 1º ano</small></label>
+                  <label for="ext-ambos">Os dois <small data-preco="dominio:ambos">R$ 250 no 1º ano</small></label>
                 </div>
               </div>
               <div class="field">
                 <label for="nome-dominio">Nome que você gostaria</label>
                 <div class="checkout__domain-input">
-                  <input type="text" id="nome-dominio" name="nome_dominio" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="studioana" maxlength="40" aria-describedby="nome-dominio-ajuda nome-dominio-erro">
+                  <input type="text" id="nome-dominio" name="nome_dominio" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="studioana" maxlength="40" aria-describedby="nome-dominio-ajuda nome-dominio-erro nome-dominio-status">
                   <span class="checkout__suffix" data-ext-suffix aria-hidden="true">.com.br</span>
                 </div>
-                <small id="nome-dominio-ajuda">Só letras, números e hífen. Conferimos se está livre antes de registrar.</small>
+                <button type="button" class="btn btn-outline checkout__check" data-check-domain>Verificar disponibilidade</button>
+                <p class="checkout__domain-status" id="nome-dominio-status" role="status" aria-live="polite" data-domain-status></p>
+                <small id="nome-dominio-ajuda">Só letras, números e hífen. A consulta <strong>não reserva</strong> o nome: ele é registrado no seu nome depois da confirmação do pagamento.</small>
                 <span class="field__error" id="nome-dominio-erro" aria-live="polite"></span>
               </div>
             </div>
@@ -81,10 +82,10 @@
             <div class="option">
               <input type="checkbox" id="manutencao" name="manutencao" value="sim">
               <label for="manutencao">
-                <strong>Manutenção mensal</strong>
-                <span>Atualizações de preços, fotos e horários, suporte e renovação do domínio inclusa. Assinatura no cartão, cobrada automaticamente todo mês. Sem fidelidade.</span>
+                <strong>Manutenção mensal (opcional)</strong>
+                <span>Atualizações de preços, fotos e horários, suporte e renovação do domínio inclusa. Assinatura separada no cartão, cobrada todo mês. Sem fidelidade.</span>
               </label>
-              <span class="option__price">R$ 39/mês</span>
+              <span class="option__price" data-preco="manutencao">R$ 39/mês</span>
             </div>
           </fieldset>
 
@@ -94,6 +95,16 @@
               <label for="nome">Seu nome</label>
               <input type="text" id="nome" name="nome" autocomplete="name" maxlength="80" aria-describedby="nome-erro" required>
               <span class="field__error" id="nome-erro" aria-live="polite"></span>
+            </div>
+            <div class="field">
+              <label for="whatsapp-cliente">Seu WhatsApp (com DDD)</label>
+              <input type="tel" id="whatsapp-cliente" name="whatsapp" autocomplete="tel-national" inputmode="tel" placeholder="(85) 99999-9999" maxlength="20" aria-describedby="whatsapp-cliente-erro" required>
+              <span class="field__error" id="whatsapp-cliente-erro" aria-live="polite"></span>
+            </div>
+            <div class="field">
+              <label for="email-cliente">E-mail <small>(opcional)</small></label>
+              <input type="email" id="email-cliente" name="email" autocomplete="email" maxlength="150" aria-describedby="email-cliente-erro">
+              <span class="field__error" id="email-cliente-erro" aria-live="polite"></span>
             </div>
             <div class="field">
               <label for="negocio">Seu trabalho</label>
@@ -114,58 +125,58 @@
             </div>
           </fieldset>
 
+          <div class="checkout__box checkout__terms">
+            <h2 class="checkout__terms-title">Condições principais</h2>
+            <ul>
+              <li>O prazo de até 7 dias úteis começa quando o pagamento é confirmado <strong>e</strong> todo o material (fotos, serviços, preços, horários) chega.</li>
+              <li>Antes de publicar, você vê uma prévia e pode pedir 1 rodada de ajustes.</li>
+              <li>Domínio: se o nome deixar de estar livre antes do registro, combinamos outro nome ou devolvemos o valor do domínio.</li>
+              <li>Desistência em até 7 dias após o pagamento: devolução integral.</li>
+              <li>A posição da página no Google depende do Google e não é garantida.</li>
+            </ul>
+            <label class="checkout__accept" for="aceite">
+              <input type="checkbox" id="aceite" name="aceite" value="sim" aria-describedby="aceite-erro" required>
+              Li e concordo com as condições acima.
+            </label>
+            <span class="field__error" id="aceite-erro" aria-live="polite"></span>
+          </div>
+
           <div class="checkout__total" aria-live="polite">
             <span>Total para pagar agora</span>
             <strong data-total>R$ 197,00</strong>
-            <small data-total-note hidden>A manutenção (R$ 39/mês) é uma assinatura separada, no cartão. Você assina no próximo passo.</small>
+            <small data-total-note hidden>A manutenção (R$ 39/mês) é uma assinatura separada, no cartão. O link aparece no próximo passo.</small>
+            <small data-domain-later hidden>O domínio só será cobrado depois que confirmarmos que o nome está livre.</small>
           </div>
 
-          <button type="submit" class="btn btn-primary btn-block">Gerar Pix</button>
+          <p class="field__error checkout__form-error" role="alert" data-form-error></p>
+          <button type="submit" class="btn btn-primary btn-block" data-submit>Registrar pedido e ir para o pagamento</button>
         </form>
 
         <section class="checkout__pay" data-pay hidden tabindex="-1" aria-labelledby="pay-title">
-          <h2 id="pay-title">3. Pague com Pix</h2>
+          <h2 id="pay-title">3. Pagamento</h2>
           <p class="checkout__order">Pedido <strong data-order-id></strong> · <strong data-pay-total></strong></p>
+          <p data-order-saved>Seu pedido está registrado. Guarde o número acima: ele identifica você, a opção escolhida e o domínio pedido.</p>
+          <p class="checkout__warn" data-domain-pending hidden>Não conseguimos confirmar agora se o domínio está livre. Vamos verificar e combinar com você pelo WhatsApp. O valor do domínio só será cobrado depois.</p>
 
-          <div data-pix-ready>
-            <ol class="checkout__how">
-              <li>Toque em <strong>Copiar código Pix</strong>.</li>
-              <li>No app do seu banco, abra <strong>Pix → Pix Copia e Cola</strong> e cole o código.</li>
-              <li>Confira o nome <strong data-pix-name></strong> e o valor, e confirme.</li>
-            </ol>
-            <label class="checkout__label" for="pix-code">Código Pix (copia e cola)</label>
-            <textarea id="pix-code" class="checkout__code" rows="5" readonly></textarea>
-            <button type="button" class="btn btn-primary btn-block" data-copy-pix>Copiar código Pix</button>
-            <p class="checkout__status" role="status" aria-live="polite" data-copy-status></p>
-          </div>
-
-          <p class="checkout__warn" data-pix-missing hidden>O Pix ainda não foi configurado neste site. Envie o pedido pelo WhatsApp e mandamos a chave Pix por lá.</p>
-
-          <div class="checkout__card" data-card hidden>
-            <p><strong>Prefere cartão de crédito?</strong> Pague pela página segura do Asaas, nossa plataforma de pagamentos. Ela abre numa nova aba.</p>
-            <a class="btn btn-outline btn-block" href="/contratar/" target="_blank" rel="noopener noreferrer">Pagar com cartão</a>
-          </div>
+          <a class="btn btn-primary btn-block" href="/contratar/" data-pay-link>Pagar no Asaas</a>
+          <p class="checkout__hint" data-pay-hint>A página de pagamento do Asaas abre em seguida. Depois de pagar, você volta para a página do seu pedido.</p>
 
           <div class="checkout__card" data-maint hidden>
             <h3>Assinatura da manutenção</h3>
             <p>R$ 39/mês no cartão de crédito, cobrado automaticamente no mesmo dia de cada mês. Cancele quando quiser pelo WhatsApp. Você pode assinar agora ou quando a sua página estiver no ar.</p>
-            <a class="btn btn-outline btn-block" href="https://www.asaas.com/000/c/dg7pzog5hynpdkhi" target="_blank" rel="noopener noreferrer">Assinar manutenção no cartão</a>
+            <a class="btn btn-outline btn-block" href="/contratar/" data-maint-link target="_blank" rel="noopener noreferrer">Assinar manutenção no cartão</a>
           </div>
-
-          <h3>4. Envie o comprovante</h3>
-          <p>Depois de pagar, toque no botão abaixo. A mensagem já vai com o seu pedido: é só anexar o comprovante na conversa.</p>
-          <a class="btn btn-whatsapp btn-block" href="#conteudo" data-send-order>Enviar comprovante no WhatsApp</a>
 
           <div class="checkout__next">
             <h3>O que acontece depois</h3>
             <ol>
-              <li><strong>Confirmamos o pagamento</strong> e respondemos pelo WhatsApp.</li>
-              <li><strong>Você envia o material:</strong> fotos, serviços, preços, endereço e horários.</li>
-              <li><strong>Sua página fica pronta em até 7 dias úteis</strong> depois que o material chega. Se pediu domínio, ele já vem configurado.</li>
+              <li><strong>O Asaas confirma o pagamento</strong> e a página do seu pedido mostra "Pagamento confirmado".</li>
+              <li><strong>Você envia o material</strong> pelo site: fotos, serviços, preços, endereço e horários.</li>
+              <li><strong>Mostramos uma prévia</strong> em até 7 dias úteis depois do material completo. Você aprova ou pede ajustes.</li>
             </ol>
-            <p>Qualquer dúvida, antes ou depois de pagar, é pelo mesmo WhatsApp.</p>
           </div>
-          <a class="btn btn-outline" href="/enviar-material/" data-material-link>Enviar dados e fotos do site</a>
+          <a class="btn btn-outline" href="/pedido/" data-track-link>Acompanhar meu pedido</a>
+          <a class="btn btn-outline" href="#conteudo" data-whatsapp-order>Falar no WhatsApp</a>
           <button type="button" class="btn btn-outline" data-edit-order>Alterar pedido</button>
         </section>
       </div>
@@ -173,14 +184,14 @@
       <aside class="checkout__aside" aria-label="Informações sobre o pagamento">
         <h2>Valores da contratação</h2>
         <dl class="checkout__price-list">
-          <div><dt>Criação do site</dt><dd>R$ 197</dd></div>
-          <div><dt>Com um domínio</dt><dd>R$ 347</dd></div>
-          <div><dt>Com os dois domínios</dt><dd>R$ 447</dd></div>
-          <div><dt>Manutenção opcional</dt><dd>R$ 39/mês</dd></div>
+          <div><dt>Criação do site</dt><dd data-preco="total:plano">R$ 197</dd></div>
+          <div><dt>Com um domínio</dt><dd data-preco="total:.com.br">R$ 347</dd></div>
+          <div><dt>Com os dois domínios</dt><dd data-preco="total:ambos">R$ 447</dd></div>
+          <div><dt>Manutenção opcional</dt><dd data-preco="manutencao">R$ 39/mês</dd></div>
         </dl>
         <h2>Como funciona o pagamento</h2>
         <ul>
-          <li>Os links de Pix e cartão aparecem depois que você confirma suas escolhas. A manutenção tem um link de assinatura separado.</li>
+          <li>O pagamento é feito no Asaas, nossa plataforma de pagamentos, com <span data-formas>cartão</span>.</li>
           <li>O domínio é registrado <strong>no seu nome</strong>. Ele é seu, mesmo se você parar de usar a BelezaPronta.</li>
           <li>Sem fidelidade: a manutenção pode ser cancelada quando quiser.</li>
           <li>Ficou com dúvida? <a href="#conteudo" data-whatsapp="Olá! Estou na página de contratação da BelezaPronta e tenho uma dúvida.">Fale com a gente no WhatsApp</a>.</li>

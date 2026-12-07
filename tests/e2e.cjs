@@ -1,6 +1,9 @@
 // Testes de navegador (Playwright + axe-core), sem serviços externos.
-// Sobe um servidor estático local que aplica os cabeçalhos do arquivo _headers
-// (inclusive a CSP), simulando o Cloudflare Pages.
+// Sobe servidores locais que aplicam os cabeçalhos do arquivo _headers
+// (inclusive a CSP) e executam as funções de /functions, simulando o
+// Cloudflare Pages:
+//   - "simples": funções sem configuração (como a produção antes do D1)
+//   - "completo": D1, R2, Asaas, Resend e RDAP simulados
 //
 // Pré-requisitos: npm install  (axe-core)  e Playwright com Chromium disponível
 //   (npm i -D playwright && npx playwright install chromium, se ainda não tiver).
@@ -32,10 +35,57 @@ function globalHeaders() {
   return out;
 }
 
-function startServer() {
+// Rotas de /functions (mesma estrutura do Cloudflare Pages)
+const ROTAS = [
+  [/^\/api\/status$/, "api/status.js"],
+  [/^\/api\/dominio$/, "api/dominio.js"],
+  [/^\/api\/pedidos$/, "api/pedidos/index.js"],
+  [/^\/api\/pedidos\/([^/]+)$/, "api/pedidos/[id].js", "id"],
+  [/^\/api\/asaas\/webhook$/, "api/asaas/webhook.js"],
+  [/^\/api\/material$/, "api/material.js"],
+  [/^\/api\/material\/foto$/, "api/material/foto.js"]
+];
+const modulos = {};
+async function funcao(arquivo) {
+  if (!modulos[arquivo]) modulos[arquivo] = await import(path.join(ROOT, "functions", arquivo));
+  return modulos[arquivo];
+}
+
+async function chamarFuncao(req, res, env, pathname) {
+  for (const [re, arquivo, param] of ROTAS) {
+    const m = pathname.match(re);
+    if (!m) continue;
+    const mod = await funcao(arquivo);
+    const nome = "onRequest" + req.method.charAt(0) + req.method.slice(1).toLowerCase();
+    const handler = mod[nome] || mod.onRequest;
+    if (!handler) { res.writeHead(405); res.end(); return true; }
+    const chunks = [];
+    for await (const c of req) chunks.push(c);
+    const body = chunks.length ? Buffer.concat(chunks) : undefined;
+    const request = new Request("http://" + req.headers.host + req.url, {
+      method: req.method, headers: req.headers, body: ["GET", "HEAD"].includes(req.method) ? undefined : body
+    });
+    const espera = [];
+    const resposta = await handler({ request, env, params: param ? { [param]: decodeURIComponent(m[1]) } : {}, waitUntil: (p) => espera.push(p) });
+    await Promise.all(espera);
+    const h = {};
+    resposta.headers.forEach((v, k) => { h[k] = v; });
+    res.writeHead(resposta.status, h);
+    res.end(Buffer.from(await resposta.arrayBuffer()));
+    return true;
+  }
+  return false;
+}
+
+function startServer(env) {
   const headers = globalHeaders();
-  const server = http.createServer((req, res) => {
+  const server = http.createServer(async (req, res) => {
     let p = decodeURIComponent(new URL(req.url, "http://x").pathname);
+    if (p.startsWith("/api/")) {
+      try { if (await chamarFuncao(req, res, env, p)) return; }
+      catch (e) { console.error(e); res.writeHead(500); res.end(String(e)); return; }
+      res.writeHead(404); res.end(); return;
+    }
     if (p.endsWith("/")) p += "index.html";
     const file = path.join(ROOT, path.normalize(p));
     const ok = file.startsWith(ROOT) && fs.existsSync(file) && fs.statSync(file).isFile();
@@ -62,7 +112,7 @@ function assert(cond, msg) { if (!cond) throw new Error(msg); }
 function localISO(d) { const p = (n) => String(n).padStart(2, "0"); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; }
 function nextWeekday(dow) { const d = new Date(); d.setDate(d.getDate() + 1); while (d.getDay() !== dow) d.setDate(d.getDate() + 1); return localISO(d); }
 
-const PAGES = ["/", "/contratar/", "/demos/manicure/", "/demos/lash-designer/", "/demos/salao/", "/404.html"];
+const PAGES = ["/", "/contratar/", "/pedido/", "/enviar-material/", "/demos/manicure/", "/demos/lash-designer/", "/demos/salao/", "/404.html"];
 const DEMOS = [
   { url: "/demos/manicure/", closed: [0, 1], business: "Studio Ana Unhas" },
   { url: "/demos/lash-designer/", closed: [0], business: "Maria Lash Studio" },
@@ -70,19 +120,24 @@ const DEMOS = [
 ];
 
 (async () => {
-  const server = await startServer();
+  const sim = await import(path.join(ROOT, "tests", "simuladores.mjs"));
+  const fake = sim.instalarFetchFalso({ rdap: { "ocupado.com.br": 200, "ocupado.com": 200, "duvida.com.br": "erro" } });
+  const envCompleto = sim.ambienteCompleto();
+  const server = await startServer({});
+  const serverC = await startServer(envCompleto);
   const base = `http://127.0.0.1:${server.address().port}`;
+  const baseC = `http://127.0.0.1:${serverC.address().port}`;
   const browser = await chromium.launch();
   const mobile = await browser.newContext({ ...devices["iPhone 13"] });
   const desktop = await browser.newContext({ viewport: { width: 1280, height: 800 } });
   const small = await browser.newContext({ viewport: { width: 320, height: 640 }, isMobile: true, hasTouch: true });
 
-  async function open(ctx, url) {
+  async function open(ctx, url, origem) {
     const page = await ctx.newPage();
     const problems = [];
     page.on("console", (m) => { if (m.type() === "error") problems.push("console: " + m.text()); });
     page.on("pageerror", (e) => problems.push("pageerror: " + e.message));
-    const resp = await page.goto(base + url, { waitUntil: "load" });
+    const resp = await page.goto((origem || base) + url, { waitUntil: "load" });
     return { page, problems, status: resp.status() };
   }
 
@@ -167,110 +222,172 @@ const DEMOS = [
   });
 
 
-  console.log("Contratação e Pix:");
-  await test("Pix: código igual ao exemplo oficial do Banco Central (CRC)", async () => {
-    const { page } = await open(mobile, "/contratar/");
-    const code = await page.evaluate(() => window.BelezaPix.payload({ key: "123e4567-e12b-12d1-a456-426655440000", name: "Fulano de Tal", city: "BRASILIA" }));
-    assert(code === "00020126580014br.gov.bcb.pix0136123e4567-e12b-12d1-a456-4266554400005204000053039865802BR5913Fulano de Tal6008BRASILIA62070503***63041D3D", "código diferente: " + code);
-    await page.close();
-  });
-  await test("contratar: total muda com o domínio e a terminação", async () => {
-    const { page } = await open(mobile, "/contratar/");
+  console.log("Contratação — sem banco (como a produção hoje):");
+  async function preencher(page, { dominio, ext, manutencao } = {}) {
+    if (dominio) {
+      await page.locator("label[for=dominio]").click();
+      if (ext) await page.locator(`label[for=ext-${ext}]`).click();
+      await page.locator("#nome-dominio").fill(dominio);
+    }
+    if (manutencao) await page.locator("label[for=manutencao]").click();
+    await page.locator("#nome").fill("Ana Teste <b>");
+    await page.locator("#whatsapp-cliente").fill("(85) 99999-1234");
+    await page.locator("#negocio").selectOption({ index: 1 });
+    await page.locator("#aceite").check();
+  }
+  async function abrirContratar(b) {
+    const r = await open(mobile, "/contratar/".replace(/^/, ""), b);
+    await r.page.waitForFunction(() => !document.querySelector("[data-submit]").disabled);
+    return r;
+  }
+  await test("contratar: preços vêm do catálogo, total muda e nada promete Pix", async () => {
+    const { page, problems } = await abrirContratar(base);
     assert((await page.locator("[data-total]").textContent()) === "R$ 197,00", "total inicial errado");
-    assert(await page.locator("[data-domain-fields]").isHidden(), "campos de domínio deveriam começar escondidos");
     await page.locator("label[for=dominio]").click();
     assert((await page.locator("[data-total]").textContent()) === "R$ 347,00", "total com .com.br errado");
-    await page.locator("label[for=ext-com]").click();
-    assert((await page.locator("[data-total]").textContent()) === "R$ 347,00", "total com .com errado");
-    assert((await page.locator("[data-ext-suffix]").textContent()) === ".com", "sufixo não mudou");
     await page.locator("label[for=ext-ambos]").click();
-    assert((await page.locator("[data-total]").textContent()) === "R$ 447,00", "total com os dois domínios errado");
+    assert((await page.locator("[data-total]").textContent()) === "R$ 447,00", "total com os dois errado");
     assert((await page.locator("[data-domain-price]").textContent()) === "+ R$ 250", "preço do domínio não mudou");
-    await page.locator("label[for=ext-com]").click();
     await page.locator("label[for=manutencao]").click();
-    assert((await page.locator("[data-total]").textContent()) === "R$ 347,00", "manutenção não deve entrar no Pix");
-    assert(await page.locator("[data-total-note]").isVisible(), "aviso da manutenção ausente");
-    await page.locator("#nome").fill("Ana");
-    await page.locator("#negocio").selectOption({ index: 1 });
-    await page.locator("#nome-dominio").fill("anateste");
-    await page.locator("form[data-checkout] [type=submit]").click();
-    assert(await page.locator("[data-maint]").isVisible(), "botão de assinatura da manutenção ausente");
-    assert((await page.locator("[data-maint] a").getAttribute("href")).includes("asaas.com"), "link da assinatura ausente");
-    await page.locator("[data-edit-order]").click();
-    await page.locator("label[for=manutencao]").click();
-    await page.locator("form[data-checkout] [type=submit]").click();
-    assert(await page.locator("[data-maint]").isHidden(), "assinatura não deveria aparecer sem a manutenção marcada");
-    await page.close();
-  });
-  await test("contratar: envio vazio mostra erros e não gera Pix", async () => {
-    const { page } = await open(mobile, "/contratar/");
-    await page.locator("label[for=dominio]").click();
-    await page.locator("form[data-checkout] [type=submit]").click();
-    assert(await page.evaluate(() => document.activeElement.id === "nome-dominio"), "foco não foi para o domínio");
-    assert((await page.locator("#nome-erro").textContent()).length > 0, "erro do nome ausente");
-    assert(await page.locator("[data-pay]").isHidden(), "Pix não deveria aparecer");
-    await page.close();
-  });
-  await test("contratar: sem chave Pix configurada, mostra aviso e envia pedido no WhatsApp", async () => {
-    const { page, problems } = await open(mobile, "/contratar/");
-    await page.locator("#nome").fill("Ana Teste <b>");
-    await page.locator("#negocio").selectOption({ index: 1 });
-    await page.locator("form[data-checkout] [type=submit]").click();
-    assert(await page.locator("[data-pix-missing]").isVisible(), "aviso de Pix não configurado ausente");
-    assert(await page.locator("[data-pix-ready]").isHidden(), "código Pix não deveria aparecer");
-    await page.locator("[data-send-order]").click();
-    const msg = await page.locator("#wa-dialog [data-wa-preview]").textContent();
-    for (const part of ["Pedido: BP", "Plano Inicial", "R$ 197,00", "Ana Teste <b>", "comprovante"]) assert(msg.includes(part), `mensagem sem "${part}":\n${msg}`);
-    assert((await page.locator("#wa-dialog [data-wa-preview] b").count()) === 0, "HTML do usuário foi interpretado (XSS)");
+    assert((await page.locator("[data-total]").textContent()) === "R$ 447,00", "manutenção não entra no total");
+    assert(!/\bPix\b/.test(await page.locator("main").innerText()), "a página fala em Pix");
+    assert((await page.locator("form[data-checkout]").getAttribute("data-modo")) === "simples", "modo deveria ser simples");
     assert(problems.length === 0, problems.join("\n"));
-    await page.keyboard.press("Escape");
-    assert(await page.locator("[data-card]").isVisible(), "opção de cartão deveria aparecer no Plano Inicial");
-    assert(/^https:\/\/www\.asaas\.com\//.test(await page.locator("[data-card] a").getAttribute("href")), "link do Asaas ausente");
-    await page.locator("[data-edit-order]").click();
-    await page.locator("label[for=dominio]").click();
-    await page.locator("#nome-dominio").fill("anateste");
-    await page.locator("form[data-checkout] [type=submit]").click();
-    assert(await page.locator("[data-card]").isVisible(), "plano + .com.br deveria mostrar o cartão");
-    assert((await page.locator("[data-card] a").getAttribute("href")).includes("gg6ghuv79b0f6msp"), "link do .com.br errado");
-    await page.locator("[data-edit-order]").click();
-    await page.locator("label[for=ext-com]").click();
-    await page.locator("form[data-checkout] [type=submit]").click();
-    assert(await page.locator("[data-card]").isVisible(), "plano + .com deveria mostrar o cartão");
-    await page.locator("[data-edit-order]").click();
-    await page.locator("label[for=ext-ambos]").click();
-    await page.locator("form[data-checkout] [type=submit]").click();
-    assert((await page.locator("[data-card] a").getAttribute("href")).includes("dj1ea4dio1tui6qm"), "link dos dois domínios errado");
-    await page.locator("[data-send-order]").click();
-    const both = await page.locator("#wa-dialog [data-wa-preview]").textContent();
-    assert(both.includes("anateste.com.br e anateste.com") && both.includes("R$ 447,00"), "pedido com os dois domínios errado:\n" + both);
     await page.close();
   });
-  await test("contratar: com chave Pix, gera código com valor e pedido", async () => {
-    const page = await mobile.newPage();
-    await page.route(/\/assets\/js\/pix\.js/, async (route) => {
-      const body = fs.readFileSync(path.join(ROOT, "assets/js/pix.js"), "utf8")
-        .replace('var PIX_KEY = "";', 'var PIX_KEY = "+5585999999999";')
-        .replace('var PIX_NAME = "";', 'var PIX_NAME = "Vitor Linhares";')
-        .replace('var PIX_CITY = "";', 'var PIX_CITY = "Fortaleza";');
-      await route.fulfill({ body, contentType: "text/javascript" });
-    });
-    await page.goto(base + "/contratar/");
+  await test("contratar: envio vazio mostra erros, foco no primeiro e não segue", async () => {
+    const { page } = await abrirContratar(base);
     await page.locator("label[for=dominio]").click();
-    await page.locator("#nome-dominio").fill("Studio Âna Unhas");
-    await page.locator("#nome").fill("Ana");
-    await page.locator("#negocio").selectOption({ index: 1 });
-    await page.locator("form[data-checkout] [type=submit]").click();
-    const code = await page.locator("#pix-code").inputValue();
-    const order = await page.locator("[data-order-id]").textContent();
-    assert(code.includes("br.gov.bcb.pix") && code.includes("+5585999999999"), "chave ausente no código");
-    assert(code.includes("5406347.00"), "valor R$ 347,00 ausente no código: " + code);
-    assert(code.includes(order), "número do pedido ausente no código");
-    const crc = await page.evaluate((c) => window.BelezaPix.payload !== undefined && c.slice(-4), code);
-    assert(/^[0-9A-F]{4}$/.test(crc), "CRC inválido");
-    assert((await page.locator("[data-pix-name]").textContent()) === "Vitor Linhares", "nome do recebedor ausente");
-    await page.locator("[data-send-order]").click();
+    await page.locator("[data-submit]").click();
+    assert(await page.evaluate(() => document.activeElement.id === "nome-dominio"), "foco não foi para o domínio");
+    for (const id of ["nome", "whatsapp-cliente", "negocio", "aceite"]) {
+      assert((await page.locator(`#${id}-erro`).textContent()).length > 0, "erro ausente em " + id);
+    }
+    assert(await page.locator("[data-pay]").isHidden(), "não deveria ir para o pagamento");
+    await page.close();
+  });
+  await test("contratar: consulta de domínio mostra livre / já tem dono", async () => {
+    const { page } = await abrirContratar(base);
+    await page.locator("label[for=dominio]").click();
+    await page.locator("#nome-dominio").fill("Studio Âna");
+    await page.locator("[data-check-domain]").click();
+    await page.waitForFunction(() => /parece livre/.test(document.querySelector("[data-domain-status]").textContent));
+    assert((await page.locator("#nome-dominio").inputValue()) === "studioana", "nome não normalizado");
+    await page.locator("#nome-dominio").fill("ocupado");
+    await page.locator("[data-check-domain]").click();
+    await page.waitForFunction(() => /Já tem dono/.test(document.querySelector("[data-domain-status]").textContent));
+    await page.close();
+  });
+  await test("contratar sem banco: link fixo certo em nova aba e pedido pelo WhatsApp", async () => {
+    const { page, problems } = await abrirContratar(base);
+    await preencher(page, { dominio: "anateste", manutencao: true });
+    await page.locator("[data-submit]").click();
+    await page.locator("[data-pay]").waitFor();
+    const link = page.locator("[data-pay-link]");
+    assert((await link.getAttribute("href")).endsWith("gg6ghuv79b0f6msp"), "link do plano + domínio errado");
+    assert((await link.getAttribute("target")) === "_blank" && /noopener/.test(await link.getAttribute("rel")), "link fixo deveria abrir em nova aba com noopener");
+    assert(await page.locator("[data-maint]").isVisible(), "assinatura da manutenção ausente");
+    assert((await page.locator("[data-maint-link]").getAttribute("href")).endsWith("dg7pzog5hynpdkhi"), "link da manutenção errado");
+    assert(await page.locator("[data-track-link]").isHidden(), "sem banco não há página de acompanhamento");
+    await page.locator("[data-whatsapp-order]").click();
     const msg = await page.locator("#wa-dialog [data-wa-preview]").textContent();
-    assert(msg.includes("studioanaunhas.com.br"), "domínio normalizado ausente:\n" + msg);
+    for (const part of ["Pedido: BP-", "anateste.com.br", "R$ 347,00", "Ana Teste <b>", "manutenção"]) assert(msg.includes(part), `mensagem sem "${part}":\n${msg}`);
+    assert((await page.locator("#wa-dialog [data-wa-preview] b").count()) === 0, "HTML interpretado (XSS)");
+    assert(problems.length === 0, problems.join("\n"));
+    await page.close();
+  });
+
+  console.log("Contratação — completa (D1 + Asaas + webhook simulados):");
+  await test("contratar completo: pedido registrado antes; webhook confirma; retorno mostra confirmado", async () => {
+    const { page, problems } = await abrirContratar(baseC);
+    assert((await page.locator("form[data-checkout]").getAttribute("data-modo")) === "completo", "modo deveria ser completo");
+    await preencher(page, { dominio: "anapiloto", ext: "com" });
+    await page.locator("[data-submit]").click();
+    await page.locator("[data-pay]").waitFor();
+    const id = await page.locator("[data-order-id]").textContent();
+    assert(/^BP-[A-Z0-9]{8}$/.test(id), "protocolo inválido: " + id);
+    const pagar = await page.locator("[data-pay-link]").getAttribute("href");
+    assert(/checkoutSession\/show\/chk-\d+$/.test(pagar), "deveria usar o checkout do Asaas: " + pagar);
+    assert(!(await page.locator("[data-pay-link]").getAttribute("target")), "checkout ligado ao pedido abre na mesma aba");
+    const acompanhar = await page.locator("[data-track-link]").getAttribute("href");
+    assert(acompanhar.includes("/pedido/?id=" + id), "link de acompanhamento errado");
+    const ultimo = fake.checkouts().at(-1).json;
+    assert(ultimo.externalReference === id && ultimo.items.reduce((t, i) => t + i.value, 0) === 347, "checkout não ligado ao pedido/valor");
+
+    // Retorno do Asaas ANTES da confirmação: não pode dizer "confirmado"
+    await page.goto(acompanhar.replace(/^https?:\/\/[^/]+/, baseC) + "&retorno=sucesso");
+    await page.waitForFunction(() => document.querySelector("[data-titulo]").textContent !== "Consultando o seu pedido…");
+    assert((await page.locator("[data-titulo]").textContent()) === "Pedido registrado", "deveria estar aguardando");
+    assert(/acabou de pagar/.test(await page.locator("[data-texto]").textContent()), "texto de espera ausente");
+    assert(await page.locator("[data-pagar]").isHidden(), "não deve oferecer pagar de novo logo após o retorno");
+
+    // Webhook do Asaas confirma (e um reenvio não muda nada)
+    const evento = { id: "evt_e2e_1", event: "CHECKOUT_PAID", checkout: { id: pagar.split("/").pop(), status: "PAID", externalReference: id } };
+    for (let i = 0; i < 2; i++) {
+      const r = await fetch(baseC + "/api/asaas/webhook", { method: "POST", headers: { "asaas-access-token": envCompleto.ASAAS_WEBHOOK_TOKEN, "Content-Type": "application/json" }, body: JSON.stringify(evento) });
+      assert(r.status === 200, "webhook recusado");
+    }
+    await page.waitForFunction(() => document.querySelector("[data-titulo]").textContent === "Pagamento confirmado", null, { timeout: 15000 });
+    assert(/\.com/.test(await page.locator("[data-dominio]").textContent()), "domínio ausente");
+    const material = await page.locator("[data-material]").getAttribute("href");
+    assert(material.includes("pedido=" + id) && /&t=[a-f0-9]{48}/.test(material), "link de material sem pedido/token");
+    assert(problems.length === 0, problems.join("\n"));
+    await page.close();
+  });
+  await test("contratar completo: domínio sem verificação fica para depois (total 197)", async () => {
+    const { page } = await abrirContratar(baseC);
+    await preencher(page, { dominio: "duvida" });
+    await page.locator("[data-submit]").click();
+    await page.locator("[data-pay]").waitFor();
+    assert((await page.locator("[data-pay-total]").textContent()) === "R$ 197,00", "domínio não verificado não pode ser cobrado");
+    assert(await page.locator("[data-domain-pending]").isVisible(), "aviso de verificação ausente");
+    await page.close();
+  });
+  await test("contratar completo: domínio com dono bloqueia o pedido", async () => {
+    const { page } = await abrirContratar(baseC);
+    await preencher(page, { dominio: "ocupado" });
+    await page.locator("[data-submit]").click();
+    await page.waitForFunction(() => /Já tem dono/.test(document.querySelector("[data-domain-status]").textContent));
+    assert(await page.locator("[data-pay]").isHidden(), "não pode seguir com domínio ocupado");
+    await page.close();
+  });
+  await test("pedido: link inválido não mostra dados", async () => {
+    const { page } = await open(mobile, "/pedido/?id=BP-AAAAAAAA&t=" + "0".repeat(48), baseC);
+    await page.waitForFunction(() => document.querySelector("[data-titulo]").textContent === "Não encontramos o pedido");
+    assert(await page.locator("[data-card]").isHidden(), "não deveria mostrar o cartão do pedido");
+    await page.close();
+  });
+
+  console.log("Envio de material:");
+  await test("material completo: ligado ao pedido, protocolo e aviso pelo WhatsApp", async () => {
+    // cria um pedido pela API, como a página faz
+    const token = "ab".repeat(24);
+    const r = await fetch(baseC + "/api/pedidos", { method: "POST", headers: { Origin: baseC, "Content-Type": "application/json" },
+      body: JSON.stringify({ token, nome: "Irmã Piloto", negocio: "Lash designer", whatsapp: "85988887777", aceite: true }) });
+    const pedido = (await r.json()).pedido;
+    const { page, problems } = await open(mobile, `/enviar-material/?pedido=${pedido.id}&t=${token}`, baseC);
+    await page.locator("#material-form").waitFor();
+    assert((await page.locator("[data-pedido-id]").textContent()) === pedido.id, "número do pedido ausente");
+    await page.locator("#negocio").fill("Studio Piloto");
+    await page.locator("#contato").fill("piloto@example.com");
+    await page.locator("#detalhes").fill("Serviços: alongamento R$ 120. Horários: seg a sex.");
+    await page.locator("#fotos").setInputFiles({ name: "foto.jpg", mimeType: "image/jpeg", buffer: Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 16, 74, 70, 73, 70, 0, 1]) });
+    await page.locator("#autorizacao").check();
+    await page.locator("#material-form button[type=submit]").click();
+    await page.waitForFunction(() => /Protocolo BM-/.test(document.querySelector("#material-status").textContent));
+    assert((await page.locator("#material-status").textContent()).includes(pedido.id), "protocolo sem o pedido");
+    assert(envCompleto.MATERIAL_BUCKET.objetos.size >= 1, "foto não foi guardada");
+    await page.locator("#material-whatsapp").click();
+    assert(/Protocolo: BM-/.test(await page.locator("#wa-dialog [data-wa-preview]").textContent()), "WhatsApp sem protocolo");
+    assert(problems.length === 0, problems.join("\n"));
+    await page.close();
+  });
+  await test("material sem configuração: mostra alternativa pelo WhatsApp", async () => {
+    const { page, problems } = await open(mobile, "/enviar-material/", base);
+    await page.waitForFunction(() => /ainda não está disponível/.test(document.querySelector("#material-status").textContent));
+    assert(await page.locator("#material-form").isHidden(), "formulário não deveria aparecer");
+    assert(await page.locator("[data-indisponivel]").isVisible(), "botão do WhatsApp ausente");
+    assert(problems.length === 0, problems.join("\n"));
     await page.close();
   });
 
@@ -287,18 +404,17 @@ const DEMOS = [
     await page.goto(base + "/");
     const href = await page.locator(".hero__actions [data-whatsapp]").getAttribute("href");
     assert(href.startsWith("https://wa.me/" + number + "?text="), "link do hero errado: " + href);
-    // Demos continuam demonstrativas mesmo com o número configurado
     await page.goto(base + "/demos/manicure/");
     await page.locator("[data-whatsapp]").first().click();
     assert(await page.locator("#wa-dialog").isVisible(), "demo deveria continuar em modo demonstração");
-    // Pedido na página de contratação vai para o WhatsApp oficial
     await page.goto(base + "/contratar/");
-    await page.locator("#nome").fill("Ana");
-    await page.locator("#negocio").selectOption({ index: 1 });
-    await page.locator("form[data-checkout] [type=submit]").click();
-    await page.locator("[data-send-order]").click();
+    await page.waitForFunction(() => !document.querySelector("[data-submit]").disabled);
+    await preencher(page);
+    await page.locator("[data-submit]").click();
+    await page.locator("[data-pay]").waitFor();
+    await page.locator("[data-whatsapp-order]").click();
     await page.waitForTimeout(500);
-    assert(opened.some((u) => u.startsWith("https://wa.me/" + number) && decodeURIComponent(u).includes("Pedido: BP")), "pedido não abriu o WhatsApp: " + opened.join(", "));
+    assert(opened.some((u) => u.startsWith("https://wa.me/" + number) && decodeURIComponent(u).includes("Pedido: BP-")), "pedido não abriu o WhatsApp: " + opened.join(", "));
     await ctx.close();
   });
 
@@ -379,6 +495,8 @@ const DEMOS = [
 
   await browser.close();
   server.close();
+  serverC.close();
+  fake.restaurar();
   const failed = results.filter((r) => !r[0]).length;
   console.log(`\n${results.length - failed}/${results.length} testes passaram.`);
   process.exit(failed ? 1 : 0);
