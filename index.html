@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Crie legendas para divulgar seus serviços de beleza no Instagram.">
+  <title>Beleza Pronta — Marketing para profissionais da beleza</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="shell nav">
+    <a class="brand" href="./" aria-label="Beleza Pronta, início"><span aria-hidden="true">✿</span> beleza<span class="brand-accent">pronta.</span></a>
+    <nav aria-label="Menu principal"><a href="#como-funciona">Como funciona</a><a class="button small" href="#criar">Criar legenda</a></nav>
+  </header>
+  <main>
+    <section class="hero shell">
+      <div class="hero-copy">
+        <p class="eyebrow">MARKETING PARA PROFISSIONAIS DA BELEZA</p>
+        <h1>Seu talento merece <em>ser visto.</em></h1>
+        <p class="intro">Transforme serviços, novidades e promoções em legendas para o Instagram e dedique mais tempo às suas clientes.</p>
+        <a class="button" href="#criar">Criar minha legenda <span aria-hidden="true">↗</span></a>
+      </div>
+      <figure class="hero-image"><img src="images/estudio.webp" alt="Cabeleireira estilizando o cabelo de uma cliente em um estúdio de beleza" fetchpriority="high"></figure>
+    </section>
+    <section class="steps" id="como-funciona" aria-labelledby="steps-title">
+      <div class="shell">
+        <h2 id="steps-title">Do atendimento ao feed</h2>
+        <div class="step-grid">
+          <article><span aria-hidden="true">✎</span><h3>Conte o que quer divulgar</h3><p>Descreva um serviço, uma novidade ou uma promoção.</p></article>
+          <article><span aria-hidden="true">✦</span><h3>Escolha o tom</h3><p>Adapte a legenda ao jeito que você conversa com suas clientes.</p></article>
+          <article><span aria-hidden="true">↗</span><h3>Copie e publique</h3><p>Revise a legenda e use no seu próximo post.</p></article>
+        </div>
+      </div>
+    </section>
+    <section class="shell generator" id="criar" aria-labelledby="generator-title">
+      <h2 id="generator-title">Crie sua legenda</h2>
+      <div class="generator-grid">
+        <form id="caption-form">
+          <label for="service">O que você quer divulgar?</label>
+          <input id="service" name="service" required maxlength="100" placeholder="Ex. Coloração, manicure ou design de sobrancelhas">
+          <label for="details">Detalhes <span>(opcional)</span></label>
+          <textarea id="details" name="details" rows="3" maxlength="260" placeholder="Ex. Tenho horários disponíveis nesta sexta."></textarea>
+          <label for="tone">Tom da legenda</label>
+          <select id="tone" name="tone"><option value="warm">Acolhedor</option><option value="elegant">Elegante</option><option value="casual">Descontraído</option></select>
+          <button class="button" type="submit">Gerar legenda <span aria-hidden="true">✦</span></button>
+        </form>
+        <div class="result">
+          <img class="result-image" src="images/manicure.webp" alt="" loading="lazy">
+          <label for="caption">Sua legenda</label>
+          <textarea id="caption" rows="6" placeholder="Sua legenda aparece aqui. Você pode editar o texto antes de copiar."></textarea>
+          <button class="button outline" id="copy" type="button" disabled>Copiar legenda</button>
+          <p id="status" role="status"></p>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer class="shell footer"><a class="brand" href="./"><span aria-hidden="true">✿</span> beleza<span class="brand-accent">pronta.</span></a><span>Marketing para profissionais da beleza</span></footer>
+</body>
+</html>
