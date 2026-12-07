@@ -58,24 +58,53 @@
   fields.date.min = toISO(today());
   fields.date.max = toISO(max);
 
+  var nextDateHint = document.createElement("p");
+  nextDateHint.className = "d-hint";
+  nextDateHint.id = fields.date.id + "-proxima-data";
+  nextDateHint.setAttribute("aria-live", "polite");
+  nextDateHint.hidden = true;
+  fields.date.parentNode.appendChild(nextDateHint);
+  fields.date.setAttribute("aria-describedby",
+    ((fields.date.getAttribute("aria-describedby") || "") + " " + nextDateHint.id).trim());
+
+  function availableTimes(d, now) {
+    if (!d || closed.indexOf(d.getDay()) !== -1) return [];
+    var list = d.getDay() === 6 ? hoursSat : hoursWeek;
+    if (toISO(d) !== toISO(now)) return list;
+    var mins = now.getHours() * 60 + now.getMinutes();
+    var FIM = { "Manhã": 12 * 60, "Tarde": 18 * 60, "Noite": 22 * 60 };
+    return list.filter(function (h) {
+      if (FIM[h]) return FIM[h] > mins;
+      var p = h.split(":");
+      return Number(p[0]) * 60 + Number(p[1]) > mins;
+    });
+  }
+
+  function showNextDate(d, list, now) {
+    nextDateHint.hidden = true;
+    nextDateHint.textContent = "";
+    if (!d || list.length || d < today() || d > max) return;
+    var next = new Date(d.getTime());
+    next.setDate(next.getDate() + 1);
+    while (next <= max && !availableTimes(next, now).length) next.setDate(next.getDate() + 1);
+    var reason = closed.indexOf(d.getDay()) !== -1
+      ? "Não há atendimento neste dia."
+      : (toISO(d) === toISO(now) ? "Não há mais opções para hoje." : "Não há opções para esta data.");
+    if (next <= max) {
+      reason += " Próxima data para solicitar atendimento: " +
+        WEEKDAYS[next.getDay()] + ", " + pad(next.getDate()) + "/" + pad(next.getMonth() + 1) + ".";
+    } else {
+      reason += " Não há outra data com opções no período de agendamento.";
+    }
+    nextDateHint.textContent = reason;
+    nextDateHint.hidden = false;
+  }
+
   function fillTimes() {
     var d = parseISO(fields.date.value);
-    var list = [];
-    if (d && closed.indexOf(d.getDay()) === -1) {
-      list = d.getDay() === 6 ? hoursSat : hoursWeek;
-      // Hoje: esconde horários que já passaram
-      if (toISO(d) === toISO(today())) {
-        var now = new Date();
-        var mins = now.getHours() * 60 + now.getMinutes();
-        // Períodos (sem horário exato) somem só quando terminam
-        var FIM = { "Manhã": 12 * 60, "Tarde": 18 * 60, "Noite": 22 * 60 };
-        list = list.filter(function (h) {
-          if (FIM[h]) return FIM[h] > mins;
-          var p = h.split(":");
-          return Number(p[0]) * 60 + Number(p[1]) > mins;
-        });
-      }
-    }
+    var now = new Date();
+    var list = availableTimes(d, now);
+    showNextDate(d, list, now);
     var previous = fields.time.value;
     fields.time.textContent = "";
     var placeholder = document.createElement("option");
@@ -151,6 +180,7 @@
 
   form.addEventListener("submit", function (e) {
     e.preventDefault();
+    fillTimes(); // Reconfere se o horário passou enquanto a página estava aberta.
     var invalid = validate();
     if (invalid) { invalid.focus(); return; }
     var numero = form.getAttribute("data-agenda-whatsapp");
