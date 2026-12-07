@@ -203,6 +203,14 @@ const DEMOS = [
     for (const part of ["Pedido: BP", "Plano Inicial", "R$ 197,00", "Ana Teste <b>", "comprovante"]) assert(msg.includes(part), `mensagem sem "${part}":\n${msg}`);
     assert((await page.locator("#wa-dialog [data-wa-preview] b").count()) === 0, "HTML do usuário foi interpretado (XSS)");
     assert(problems.length === 0, problems.join("\n"));
+    await page.keyboard.press("Escape");
+    assert(await page.locator("[data-card]").isVisible(), "opção de cartão deveria aparecer no Plano Inicial");
+    assert(/^https:\/\/www\.asaas\.com\//.test(await page.locator("[data-card] a").getAttribute("href")), "link do Asaas ausente");
+    await page.locator("[data-edit-order]").click();
+    await page.locator("label[for=dominio]").click();
+    await page.locator("#nome-dominio").fill("anateste");
+    await page.locator("form[data-checkout] [type=submit]").click();
+    assert(await page.locator("[data-card]").isHidden(), "sem link para plano + domínio, o cartão não deveria aparecer");
     await page.close();
   });
   await test("contratar: com chave Pix, gera código com valor e pedido", async () => {

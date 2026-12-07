@@ -17,6 +17,16 @@
     maintenance: 39
   };
 
+  /*
+   * Links de pagamento (Asaas), um por combinação, porque cada link tem
+   * valor fixo. Vazio = essa combinação só aparece com Pix/WhatsApp.
+   */
+  var PAYMENT_LINKS = {
+    "plano": "https://www.asaas.com/000/c/ck46r6th6m97fdhq", // R$ 197
+    "plano+.com.br": "", // R$ 317
+    "plano+.com": ""     // R$ 347
+  };
+
   var form = document.querySelector("form[data-checkout]");
   if (!form) return;
 
@@ -155,6 +165,11 @@
       missing.hidden = false;
     }
     pay.querySelector("[data-copy-status]").textContent = "";
+
+    var link = PAYMENT_LINKS[el.domain.checked ? "plano+" + ext() : "plano"] || "";
+    var card = pay.querySelector("[data-card]");
+    card.hidden = !link;
+    if (link) card.querySelector("a").href = link;
 
     form.hidden = true;
     pay.hidden = false;
