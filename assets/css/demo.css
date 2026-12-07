@@ -97,6 +97,24 @@
 /* texto do hero sobre gradiente claro/escuro: sombra discreta melhora a leitura */
 .demo--manicure .d-hero, .demo--salao .d-hero { text-shadow: 0 1px 14px rgba(0,0,0,.28); }
 
+.demo--manicure .d-hero--studio {
+  background: linear-gradient(140deg, #fff8f9 20%, #f5dee6);
+  color: var(--d-text);
+  padding-block: clamp(1.75rem, 5vw, 4.5rem);
+  text-shadow: none;
+}
+.d-hero__layout { display: grid; align-items: center; gap: clamp(1.5rem, 4vw, 3.5rem); }
+.demo .d-hero--studio h1 { color: var(--d-text); font-size: clamp(2rem, 5vw, 3.65rem); }
+.d-hero--studio .d-hero__kicker { color: var(--d-primary-dark); font-size: .75rem; margin-bottom: .6rem; }
+.d-hero--studio .d-hero__intro { color: var(--d-muted); margin-bottom: 0; font-size: 1rem; }
+.d-hero--studio .d-hero__actions { align-items: center; gap: .55rem 1rem; margin-top: 1rem; }
+.d-hero__prices { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; font-size: .94rem; }
+.d-hero__photo { margin: 0; overflow: hidden; border-radius: var(--radius); background: var(--d-accent); }
+.d-hero__photo img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; }
+@media (min-width: 760px) {
+  .d-hero__layout { grid-template-columns: 1fr 1.04fr; }
+}
+
 /* ---------- Seções ---------- */
 .d-section { padding: 4rem 0; }
 .d-section--alt { background: var(--d-surface); }
