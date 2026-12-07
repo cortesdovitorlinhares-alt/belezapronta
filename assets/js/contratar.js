@@ -13,7 +13,7 @@
 
   var PRICES = {
     plan: 197,
-    domain: { ".com.br": 120, ".com": 150 },
+    domain: { ".com.br": 150, ".com": 150, "ambos": 250 },
     maintenance: 39
   };
 
@@ -23,8 +23,9 @@
    */
   var PAYMENT_LINKS = {
     "plano": "https://www.asaas.com/000/c/ck46r6th6m97fdhq", // R$ 197
-    "plano+.com.br": "", // R$ 317
-    "plano+.com": "https://www.asaas.com/000/c/gg6ghuv79b0f6msp" // R$ 347
+    "plano+.com.br": "https://www.asaas.com/000/c/gg6ghuv79b0f6msp", // R$ 347
+    "plano+.com": "https://www.asaas.com/000/c/gg6ghuv79b0f6msp",    // R$ 347 (mesmo link)
+    "plano+ambos": "" // R$ 447 (.com.br + .com)
   };
 
   var form = document.querySelector("form[data-checkout]");
@@ -73,7 +74,8 @@
 
   function update() {
     el.domainFields.hidden = !el.domain.checked;
-    el.suffix.textContent = ext();
+    el.suffix.textContent = ext() === "ambos" ? ".com.br + .com" : ext();
+    form.querySelector("[data-domain-price]").textContent = "+ " + money(PRICES.domain[ext()]).replace(",00", "");
     el.total.textContent = money(total());
     el.totalNote.hidden = !el.maintenance.checked;
   }
@@ -120,7 +122,9 @@
       "• Plano Inicial: " + money(PRICES.plan)
     ];
     if (el.domain.checked) {
-      lines.push("• Domínio próprio: " + normalizeDomain(el.domainName.value) + ext() + " (" + money(PRICES.domain[ext()]) + ")");
+      var d = normalizeDomain(el.domainName.value);
+      var names = ext() === "ambos" ? d + ".com.br e " + d + ".com" : d + ext();
+      lines.push("• Domínio próprio: " + names + " (" + money(PRICES.domain[ext()]) + ")");
     }
     lines.push("• Total pago no Pix: " + money(total()));
     if (el.maintenance.checked) lines.push("• Quero a manutenção mensal (R$ 39/mês, assinatura no cartão)");
