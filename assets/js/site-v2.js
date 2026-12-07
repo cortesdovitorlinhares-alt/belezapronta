@@ -52,16 +52,24 @@
     });
   }
 
-  // Demonstração do comparador com uma foto do portfólio (o "antes" é a
-  // mesma foto em tons de cinza). No site final entram fotos reais.
+  // Pares reais de antes e depois enviados para a proposta (arquivos em
+  // /assets/img/proposta/). Sem par, o comparador vira demonstração: o
+  // "antes" é a mesma foto do portfólio em tons de cinza.
+  var PARES = {
+    // "estudio-nay-linhares": { antes: "/assets/img/proposta/nay-antes.jpg", depois: "/assets/img/proposta/nay-depois.jpg" }
+  };
+
   function comparador() {
+    var slug = (location.pathname.split("/")[2] || "").toLowerCase();
+    var par = PARES[slug];
     var fotos = Array.prototype.map.call(document.querySelectorAll("[data-hero-foto] img"), function (i) { return i.src; })
       .filter(function (s) { return s && s.indexOf("/api/sites/") !== -1; });
-    if (!fotos.length) return;
-    var src = fotos[1] || fotos[0];
+    if (!par && !fotos.length) return;
+    var src = par ? par.depois : (fotos[1] || fotos[0]);
     var box = $("[data-v2-comparador]");
-    var depois = el("img"); depois.src = src; depois.alt = "Depois do procedimento (exemplo)"; depois.width = 800; depois.height = 1000;
-    var antes = el("img", "v2-comparador__antes"); antes.src = src; antes.alt = ""; antes.width = 800; antes.height = 1000;
+    var depois = el("img"); depois.src = src; depois.alt = par ? "Depois do procedimento" : "Depois do procedimento (exemplo)"; depois.width = 800; depois.height = 1000;
+    var antes = el("img", "v2-comparador__antes" + (par ? " is-real" : "")); antes.src = par ? par.antes : src; antes.alt = par ? "Antes do procedimento" : ""; antes.width = 800; antes.height = 1000;
+    if (par) { var aviso = $(".v2-aviso"); if (aviso) aviso.hidden = true; }
     var range = el("input");
     range.type = "range"; range.min = "0"; range.max = "100"; range.value = "50";
     range.setAttribute("aria-label", "Mover a divisão entre antes e depois");

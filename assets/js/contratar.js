@@ -356,7 +356,7 @@
   el.submit.disabled = true;
   update();
   Promise.all([
-    import("/assets/data/catalogo.js?v=20261209x"),
+    import("/assets/data/catalogo.js?v=20261209y"),
     fetchJson("/api/status", {}, 5000)
   ]).then(function (res) {
     catalogo = res[0].default;
