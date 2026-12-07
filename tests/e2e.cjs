@@ -511,6 +511,8 @@ const DEMOS = [
     assert(await pub.evaluate(() => document.body.classList.contains("demo--lash")), "modelo errado no site publicado");
     assert((await pub.locator("[data-barra], .previa-banner").count()) === 0, "site publicado não deve ter barra de prévia");
     assert(await pub.locator("form[data-booking]").isVisible(), "formulário de agendamento ausente no site");
+    assert((await pub.locator("[data-fab-whatsapp]").getAttribute("href")).startsWith("https://wa.me/5585988887777?text="), "botão flutuante do WhatsApp ausente");
+    assert((await pub.locator("[data-falar-direto]").getAttribute("href")).startsWith("https://wa.me/5585988887777"), "link 'falar direto' ausente");
     assert(await pub.evaluate(() => document.querySelector("form[data-booking]").getAttribute("data-agenda-whatsapp")) === "85988887777", "WhatsApp do agendamento errado");
     await pub.waitForFunction(() => { const i = document.querySelector("[data-hero-img]"); return i.complete && i.naturalWidth > 100; });
     await pub.close();

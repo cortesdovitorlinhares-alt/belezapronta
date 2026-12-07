@@ -125,9 +125,29 @@
 
     $("[data-pagina]").hidden = false;
     montarAgenda(m);
+    ligarDireto(m.negocio);
     if (modoSite) { ligarAgendamento(m.negocio); return; }
     ultimoProtocolo = m.protocolo || "";
     barra();
+  }
+
+  // Link direto (sem formulário): botão flutuante e "Prefere falar direto?"
+  function ligarDireto(negocio) {
+    var link = whatsappNegocio ? "https://wa.me/55" + whatsappNegocio + "?text=" +
+      encodeURIComponent("Olá, " + negocio + "! Vi seu site e quero agendar um horário.") : "";
+    var fab = $("[data-fab-whatsapp]");
+    if (fab && link && modoSite) { fab.href = link; fab.hidden = false; }
+    var direto = $("[data-falar-direto]");
+    if (!direto) return;
+    if (!link && modoSite) { direto.parentNode.hidden = true; return; }
+    if (modoSite) { direto.href = link; direto.target = "_blank"; direto.rel = "noopener noreferrer"; return; }
+    direto.addEventListener("click", function (ev) {
+      ev.preventDefault();
+      var aviso = $("[data-agenda-aviso]");
+      if (aviso) aviso.textContent = whatsappNegocio
+        ? "Na página publicada, este link abre direto o WhatsApp " + telefone(whatsappNegocio) + ", sem preencher nada."
+        : "Informe o WhatsApp de atendimento no envio de material para este link funcionar.";
+    });
   }
 
   // No site publicado, os botões abrem o WhatsApp da profissional de verdade.
