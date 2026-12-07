@@ -1,0 +1,16 @@
+# Configuração do Cloudflare Pages (lida a cada deploy pelo Git).
+# Aqui ficam só ligações e valores NÃO secretos. Senhas e chaves
+# (RESEND_API_KEY, LINK_SECRET, ADMIN_TOKEN, AVISO_EMAIL_PARA, ASAAS_*)
+# vão em Configurações → Variáveis e segredos, como "Secret".
+name = "belezapronta"
+pages_build_output_dir = "."
+compatibility_date = "2026-12-07"
+
+[vars]
+AVISO_EMAIL_DE = "BelezaPronta <onboarding@resend.dev>"
+
+# Banco D1 com as tabelas de migrations/0001 e 0002
+[[d1_databases]]
+binding = "DB"
+database_name = "belezapronta"
+database_id = "fd7bffee-4bee-449a-8bc0-12de11b2905b"
