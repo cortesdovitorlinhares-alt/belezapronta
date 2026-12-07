@@ -32,7 +32,9 @@ export function lerServicos(texto) {
     .filter(Boolean)
     .slice(0, 30)
     .map((linha) => {
-      const partes = linha.split(/\s*[|;]\s*|\s+[-–—]\s+|\s*\/\s*(?=(?:R\$\s*)?\d)/).map((p) => p.trim()).filter(Boolean);
+      // Com "|" (lista do site), só o "|" separa: o nome pode ter traço ("Cílios - Clássico")
+      const sep = linha.includes("|") ? /\s*\|\s*/ : /\s*;\s*|\s+[-–—]\s+(?=(?:R\$\s*)?\d)|\s*\/\s*(?=(?:R\$\s*)?\d)/;
+      const partes = linha.split(sep).map((p) => p.trim()).filter(Boolean);
       const resto = partes.slice(1).map(formatarPreco);
       return { nome: (partes[0] || "").slice(0, 80), detalhe: resto.join(" · ").slice(0, 80) };
     })

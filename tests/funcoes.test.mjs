@@ -798,4 +798,8 @@ test("serviços: entende 'Clássico / 110,00' e padroniza o preço", async () =>
     { nome: "Volume Brasileiro", detalhe: "R$ 130,00" },
     { nome: "Mão/pé", detalhe: "R$ 50,00" }
   ]);
+  assert.deepEqual(lerServicos("Cílios - Clássico | R$ 110 | 2h\nDesign - R$ 30"), [
+    { nome: "Cílios - Clássico", detalhe: "R$ 110,00 · 2h" },
+    { nome: "Design", detalhe: "R$ 30,00" }
+  ]);
 });
