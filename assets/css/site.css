@@ -283,3 +283,4 @@
 .cta__actions .btn { margin-top: 0; }
 .btn-outline-light { background: transparent; color: var(--white); border-color: rgba(255,255,255,.7); }
 .btn-outline-light:hover { background: rgba(255,255,255,.12); color: var(--white); }
+.checkout__card { display: grid; gap: .6rem; border-top: 1px solid var(--line); padding-top: 1rem; }
