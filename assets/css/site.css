@@ -462,3 +462,10 @@
 
 /* Sites das clientes: foto no cartão do serviço */
 .d-service__foto { grid-column: 1 / -1; width: 100%; aspect-ratio: 4 / 3; height: auto; object-fit: cover; border-radius: 12px; margin-bottom: .4rem; display: block; }
+
+/* Páginas legais (termos e privacidade) */
+.legal { max-width: 46rem; }
+.legal h2 { font-size: 1.3rem; margin: 2rem 0 .6rem; }
+.legal p, .legal li { color: var(--ink-soft); }
+.legal ul { padding-left: 1.2rem; display: grid; gap: .35rem; }
+.legal__data { font-size: .9rem; color: var(--ink-soft); }
