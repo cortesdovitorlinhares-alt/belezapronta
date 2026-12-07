@@ -25,6 +25,7 @@ import * as edicaoApi from "../functions/api/admin/pedidos/[id]/edicao.js";
 import * as siteApi from "../functions/api/sites/[slug]/index.js";
 import * as siteFoto from "../functions/api/sites/[slug]/foto.js";
 import * as novoLinkApi from "../functions/api/admin/pedidos/[id]/novo-link.js";
+import * as entrarApi from "../functions/api/entrar.js";
 import * as marcarPago from "../functions/api/admin/pedidos/[id]/pago.js";
 import * as foto from "../functions/api/material/foto.js";
 
@@ -755,5 +756,36 @@ test("e-mail para a cliente: só com remetente de domínio próprio; leva o link
     const paraAna = fake.emails().filter((e) => (e.to || []).includes("ana@example.com"));
     assert.equal(paraAna.length, 1);
     assert.ok(paraAna[0].text.includes(`/pedido/?id=${d.pedido.id}&t=`));
+  } finally { fake.restaurar(); }
+});
+
+test("entrar: link de acesso por e-mail, sem revelar se o e-mail existe e com limite", async () => {
+  const fake = instalarFetchFalso();
+  try {
+    const env = { ...ambienteCompleto(), AVISO_EMAIL_DE: "BelezaPronta <contato@belezapronta.com.br>" };
+    const usado = await usarConvite(env, await criarConvite(env));
+    const { id } = usado.dados.pedido;
+    await env.DB.prepare("UPDATE pedidos SET email = 'Nay@Example.com' WHERE id = ?").bind(id).run();
+    const entrar = (email) => chamar(entrarApi, "POST", env, { url: "/api/entrar", body: { email }, headers: { Origin: ORIGEM, "Content-Type": "application/json" } });
+
+    assert.equal((await entrar("errado")).status, 400);
+    const antes = fake.emails().length;
+    const nada = await entrar("ninguem@example.com");
+    assert.equal(nada.status, 200);
+    assert.equal(fake.emails().length, antes, "e-mail desconhecido não recebe nada");
+
+    const ok = await entrar("nay@example.com");
+    assert.equal(ok.dados.mensagem, nada.dados.mensagem, "mesma resposta nos dois casos");
+    const msg = fake.emails().at(-1);
+    assert.deepEqual(msg.to, ["nay@example.com"]);
+    const t = msg.text.match(/t=([a-f0-9]{48})/)[1];
+    const ver = (tk) => chamar(pedidoGet, "GET", env, { url: `/api/pedidos/${id}?t=${tk}`, params: { id } });
+    assert.equal((await ver(t)).status, 200, "link do e-mail entra no pedido");
+    assert.equal((await ver(usado.dados.token)).status, 200, "link original continua valendo");
+
+    await entrar("nay@example.com"); await entrar("nay@example.com");
+    const n = fake.emails().length;
+    await entrar("nay@example.com");
+    assert.equal(fake.emails().length, n, "mais de 3 por hora: não envia");
   } finally { fake.restaurar(); }
 });

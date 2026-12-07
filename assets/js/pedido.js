@@ -188,6 +188,7 @@
           $("[data-novo]").hidden = true;
         } else {
           lembrar(false);
+          $("[data-entrar-link]").hidden = false;
           falha("Este link não vale mais (um link novo foi gerado) ou está incompleto. Peça o link atualizado à BelezaPronta pelo WhatsApp.");
         }
       })

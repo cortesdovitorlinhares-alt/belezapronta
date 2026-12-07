@@ -63,7 +63,14 @@ export async function pedidoComToken(db, id, token) {
   if (!/^BP-[A-Z0-9]{8}$/.test(id || "") || !/^[a-f0-9]{48}$/.test(token || "")) return null;
   const pedido = await pedidoPorId(db, id);
   if (!pedido) return null;
-  return iguaisTempoConstante(await sha256(token), pedido.token_hash) ? pedido : null;
+  const hash = await sha256(token);
+  if (iguaisTempoConstante(hash, pedido.token_hash)) return pedido;
+  // Links de acesso criados pelo "Entrar" (e-mail)
+  try {
+    const a = await db.prepare("SELECT pedido_id FROM acessos WHERE token_hash = ?").bind(hash).first();
+    if (a && a.pedido_id === pedido.id) return pedido;
+  } catch { /* tabela ainda não criada */ }
+  return null;
 }
 
 /** Dados que a própria cliente pode ver na tela de acompanhamento. */

@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Entrar | BelezaPronta</title>
+  <meta name="description" content="Entre na sua conta da BelezaPronta para editar o seu site e acompanhar o seu pedido. Sem senha: o link de acesso chega no seu e-mail.">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#4a1f3d">
+  <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/css/base.css?v=20261209p">
+  <link rel="stylesheet" href="/assets/css/site.css?v=20261209p">
+  <script src="/assets/js/whatsapp.js?v=20261209p" defer></script>
+  <script src="/assets/js/entrar.js?v=20261209p" defer></script>
+  <script src="/assets/js/main.js?v=20261209p" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
+
+  <header class="site-header">
+    <div class="container site-header__inner">
+      <a class="brand" href="/" aria-label="BelezaPronta — página inicial">
+        <img class="brand__mark" src="/assets/img/favicon.svg" alt="" width="36" height="36">
+        <span class="brand__name">Beleza<em>Pronta</em></span>
+      </a>
+    </div>
+  </header>
+
+  <main id="conteudo" class="section checkout">
+    <div class="container order">
+      <span class="eyebrow">Área da cliente</span>
+      <h1 data-titulo tabindex="-1">Entrar</h1>
+      <p class="checkout__lead">Digite o e-mail que você usou no pedido. Enviamos na hora um link para você entrar, <strong>sem senha</strong>, e editar o seu site.</p>
+
+      <form class="checkout__form" data-entrar novalidate>
+        <div class="field">
+          <label for="email">Seu e-mail</label>
+          <input id="email" name="email" type="email" autocomplete="email" inputmode="email" maxlength="150" required aria-describedby="email-erro">
+          <span class="field__error" id="email-erro" aria-live="polite"></span>
+        </div>
+        <button class="btn btn-primary btn-block" type="submit">Receber link de acesso</button>
+      </form>
+      <p class="checkout__status-msg" data-status role="status" aria-live="polite"></p>
+      <p class="order__text">Não lembra o e-mail? Fale com a gente: <a href="#conteudo" data-whatsapp="Olá! Preciso de ajuda para entrar no meu site da BelezaPronta.">chame no WhatsApp</a>.</p>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p class="site-footer__bottom">© <span data-year>2026</span> BelezaPronta.</p>
+    </div>
+  </footer>
+</body>
+</html>

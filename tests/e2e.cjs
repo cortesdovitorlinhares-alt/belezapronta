@@ -73,7 +73,7 @@ function assert(cond, msg) { if (!cond) throw new Error(msg); }
 function localISO(d) { const p = (n) => String(n).padStart(2, "0"); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; }
 function nextWeekday(dow) { const d = new Date(); d.setDate(d.getDate() + 1); while (d.getDay() !== dow) d.setDate(d.getDate() + 1); return localISO(d); }
 
-const PAGES = ["/", "/contratar/", "/pedido/", "/enviar-material/", "/convite/", "/previa/", "/admin/", "/demos/manicure/", "/demos/lash-designer/", "/demos/salao/", "/404.html"];
+const PAGES = ["/", "/contratar/", "/pedido/", "/enviar-material/", "/convite/", "/previa/", "/entrar/", "/admin/", "/demos/manicure/", "/demos/lash-designer/", "/demos/salao/", "/404.html"];
 const DEMOS = [
   { url: "/demos/manicure/", closed: [0, 1], business: "Studio Ana Unhas" },
   { url: "/demos/lash-designer/", closed: [0], business: "Maria Lash Studio" },
