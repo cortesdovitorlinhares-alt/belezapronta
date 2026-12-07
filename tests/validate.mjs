@@ -1,0 +1,153 @@
+// Validação estática (sem dependências): estrutura HTML, SEO, acessibilidade
+// básica, links internos e regras de segurança compatíveis com a CSP.
+// Uso: node tests/validate.mjs
+import { readFileSync, existsSync, readdirSync, statSync } from "node:fs";
+import { join, dirname, relative } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+const skip = new Set(["node_modules", ".git", "tests", "test-results", ".wrangler"]);
+
+function walk(dir, out = []) {
+  for (const name of readdirSync(dir)) {
+    if (skip.has(name)) continue;
+    const p = join(dir, name);
+    if (statSync(p).isDirectory()) walk(p, out);
+    else out.push(p);
+  }
+  return out;
+}
+
+const files = walk(root);
+const htmlFiles = files.filter((f) => f.endsWith(".html"));
+const errors = [];
+let checks = 0;
+
+function check(cond, file, msg) {
+  checks++;
+  if (!cond) errors.push(`${relative(root, file)}: ${msg}`);
+}
+
+for (const file of htmlFiles) {
+  const html = readFileSync(file, "utf8");
+  const is404 = file.endsWith("404.html");
+
+  check(/^<!DOCTYPE html>/i.test(html), file, "falta <!DOCTYPE html>");
+  check(/<html lang="pt-BR"/.test(html), file, 'falta lang="pt-BR"');
+  check(/<meta charset="utf-8">/i.test(html), file, "falta meta charset");
+  check(/<meta name="viewport" content="width=device-width, initial-scale=1">/.test(html), file, "falta meta viewport");
+  check(!/user-scalable=no|maximum-scale=1/.test(html), file, "zoom bloqueado (ruim para acessibilidade)");
+
+  const title = (html.match(/<title>([^<]*)<\/title>/) || [])[1] || "";
+  check(title.length >= 10 && title.length <= 90, file, `título ausente ou com tamanho inadequado (${title.length})`);
+  const desc = (html.match(/<meta name="description" content="([^"]*)"/) || [])[1] || "";
+  check(desc.length >= 50 && desc.length <= 170, file, `meta description ausente ou com tamanho inadequado (${desc.length})`);
+
+  check((html.match(/<h1[\s>]/g) || []).length === 1, file, "deve haver exatamente um <h1>");
+  check(/<main[\s>]/.test(html), file, "falta <main>");
+  if (!is404) check(/class="skip-link" href="#conteudo"/.test(html) && /id="conteudo"/.test(html), file, "falta link 'pular para o conteúdo'");
+
+  // Imagens com alt e dimensões
+  for (const img of html.match(/<img\b[^>]*>/g) || []) {
+    check(/\balt="/.test(img), file, `imagem sem alt: ${img}`);
+    check(/\bwidth="\d+"/.test(img) && /\bheight="\d+"/.test(img), file, `imagem sem width/height (CLS): ${img}`);
+  }
+
+  // Segurança: nada inline que a CSP bloquearia
+  const scripts = html.match(/<script\b[^>]*>/g) || [];
+  for (const s of scripts) {
+    const isData = /type="application\/ld\+json"/.test(s);
+    check(isData || /\bsrc="/.test(s), file, `script inline não permitido pela CSP: ${s}`);
+  }
+  check(!/\son[a-z]+="/i.test(html), file, "atributo de evento inline (onclick=...) não permitido pela CSP");
+  check(!/\sstyle="/i.test(html), file, "atributo style inline não permitido pela CSP");
+  check(!/<link[^>]+rel="(?:stylesheet|preload|modulepreload)"[^>]+href="https?:\/\//.test(html) && !/<script[^>]+src="https?:\/\//.test(html), file, "recurso externo (CDN) encontrado");
+
+  // Links externos com target=_blank precisam de rel=noopener
+  for (const a of html.match(/<a\b[^>]*target="_blank"[^>]*>/g) || []) {
+    check(/rel="[^"]*noopener/.test(a), file, `target=_blank sem rel=noopener: ${a}`);
+  }
+
+  // Sem links reais de WhatsApp ou números de telefone reais no MVP
+  check(!/wa\.me\/\d|api\.whatsapp\.com/.test(html), file, "link real de WhatsApp encontrado (MVP deve ser demonstrativo)");
+
+  // Formulários: todo campo precisa de label
+  for (const m of html.matchAll(/<(input|select|textarea)\b[^>]*\bid="([^"]+)"/g)) {
+    check(html.includes(`for="${m[2]}"`), file, `campo #${m[2]} sem <label for>`);
+  }
+
+  // IDs únicos
+  const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
+  const dup = ids.filter((id, i) => ids.indexOf(id) !== i);
+  check(dup.length === 0, file, `IDs duplicados: ${[...new Set(dup)].join(", ")}`);
+
+  // Âncoras internas (#id) existem na página
+  for (const m of html.matchAll(/href="#([^"]+)"/g)) {
+    check(ids.includes(m[1]), file, `âncora #${m[1]} não existe`);
+  }
+  // aria-controls / aria-labelledby / aria-describedby apontam para IDs existentes
+  for (const m of html.matchAll(/aria-(?:controls|labelledby|describedby)="([^"]+)"/g)) {
+    for (const ref of m[1].split(/\s+/)) check(ids.includes(ref), file, `referência ARIA para #${ref} inexistente`);
+  }
+
+  // Links e recursos internos absolutos ("/...") existem no projeto
+  for (const m of html.matchAll(/(?:href|src)="(\/[^"#?]*)(?:[#?][^"]*)?"/g)) {
+    let target = join(root, decodeURIComponent(m[1]));
+    if (m[1].endsWith("/")) target = join(target, "index.html");
+    check(existsSync(target), file, `link interno quebrado: ${m[1]}`);
+  }
+
+  // Demonstrações: precisam deixar claro que os dados são fictícios e não ser indexadas
+  if (file.includes(`${"demos"}`)) {
+    check(/data-demo="true"/.test(html), file, 'demo sem data-demo="true" (WhatsApp precisa ficar em modo demonstração)');
+    check(/class="demo-banner"/.test(html) && /fictícios/.test(html), file, "demo sem aviso de dados fictícios");
+    check(/<meta name="robots" content="noindex/.test(html), file, "demo deveria ter noindex");
+    check(/data-booking/.test(html), file, "demo sem formulário de agendamento");
+  }
+
+  // JSON-LD válido
+  for (const m of html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)) {
+    let ok = true;
+    try { JSON.parse(m[1]); } catch { ok = false; }
+    check(ok, file, "JSON-LD inválido");
+  }
+}
+
+// Site comercial: preços exigidos
+const home = readFileSync(join(root, "index.html"), "utf8");
+check(/plan__value">197</.test(home), join(root, "index.html"), "preço do plano inicial (R$ 197) não encontrado");
+check(/plan__value">39</.test(home), join(root, "index.html"), "preço da manutenção (R$ 39) não encontrado");
+for (const demo of ["manicure", "lash-designer", "salao"]) {
+  check(home.includes(`href="/demos/${demo}/"`), join(root, "index.html"), `link para a demo ${demo} ausente`);
+}
+
+const og = (home.match(/property="og:image" content="https:\/\/[^/]+(\/[^"]+)"/) || [])[1];
+check(og && existsSync(join(root, og)), join(root, "index.html"), "imagem og:image ausente");
+
+// Arquivos de publicação do Cloudflare Pages
+for (const f of ["_headers", "robots.txt", "sitemap.xml", "404.html"]) {
+  check(existsSync(join(root, f)), join(root, f), "arquivo obrigatório ausente");
+}
+const headers = readFileSync(join(root, "_headers"), "utf8");
+for (const h of ["Content-Security-Policy", "X-Content-Type-Options", "Referrer-Policy", "X-Frame-Options", "Strict-Transport-Security", "Permissions-Policy"]) {
+  check(headers.includes(h), join(root, "_headers"), `cabeçalho ${h} ausente`);
+}
+
+// Nenhum segredo/credencial no repositório
+for (const f of files.filter((f) => /\.(html|js|css|md|txt|xml|json|toml)$|_headers$/.test(f))) {
+  const t = readFileSync(f, "utf8");
+  check(!/(api[_-]?key|secret|password|token)\s*[:=]\s*["'][^"']{8,}/i.test(t), f, "possível credencial no código");
+}
+
+// Peso total (desempenho em celular)
+const weight = files
+  .filter((f) => /\.(html|css|js|svg)$/.test(f))
+  .reduce((sum, f) => sum + statSync(f).size, 0);
+check(weight < 250 * 1024, root, `peso total de HTML/CSS/JS/SVG acima de 250 KB (${Math.round(weight / 1024)} KB)`);
+
+if (errors.length) {
+  console.error(`✗ ${errors.length} problema(s) em ${checks} verificações:\n`);
+  for (const e of errors) console.error("  - " + e);
+  process.exit(1);
+}
+console.log(`✓ ${checks} verificações estáticas OK em ${htmlFiles.length} páginas (HTML/CSS/JS/SVG: ${Math.round(weight / 1024)} KB)`);
