@@ -89,11 +89,14 @@
       var preco = partes.filter(function (p) { return /R\$|\d/.test(p) && /R\$/.test(p); })[0] || "";
       var resto = partes.filter(function (p) { return p && p !== preco; }).join(" · ");
       art.appendChild(el("span", "d-service__price", preco));
-      if (resto) {
-        var pe = el("div", "d-service__foot");
-        pe.appendChild(el("span", "d-service__time", resto));
-        art.appendChild(pe);
-      }
+      // Rodapé do cartão: duração + "Agendar" (já escolhe o serviço no formulário)
+      var pe = el("div", "d-service__foot");
+      pe.appendChild(el("span", "d-service__time", resto));
+      var bt = el("button", "btn d-btn d-btn--sm", "Agendar");
+      bt.type = "button";
+      bt.setAttribute("data-book", s.nome);
+      pe.appendChild(bt);
+      art.appendChild(pe);
       lista.appendChild(art);
     });
 
@@ -252,7 +255,10 @@
     var form = $("form[data-booking]");
     if (!form || !window.BelezaAgenda) return;
     var servicos = (m.servicos || []).map(function (s) { return s.nome; });
-    if (!servicos.length || (modoSite && !whatsappNegocio)) return;
+    if (!servicos.length || (modoSite && !whatsappNegocio)) {
+      document.querySelectorAll("[data-book]").forEach(function (b) { b.hidden = true; });
+      return;
+    }
     var sel = form.querySelector("[name=servico]");
     servicos.forEach(function (n) { var o = el("option", null, n); o.value = n; sel.appendChild(o); });
     var ag = m.agenda || null;

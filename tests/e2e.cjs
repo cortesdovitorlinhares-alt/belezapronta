@@ -437,8 +437,11 @@ const DEMOS = [
     const agenda = page.locator("form[data-booking]");
     await agenda.waitFor();
     assert((await agenda.locator("[name=servico] option").count()) === 4, "serviços não entraram no agendamento");
+    // "Agendar" no cartão do serviço já marca o serviço no formulário
+    await page.locator(".d-service [data-book]").nth(1).click();
+    const escolhido = await agenda.locator("#servico").inputValue();
+    assert(escolhido && escolhido === await page.locator(".d-service [data-book]").nth(1).getAttribute("data-book"), "serviço não veio marcado: " + escolhido);
     await agenda.locator("#nome").fill("Cliente Teste");
-    await agenda.locator("#servico").selectOption({ index: 1 });
     const diaAberto = await page.evaluate(() => {
       const fechados = (document.querySelector("form[data-booking]").getAttribute("data-closed") || "").split(",").filter(Boolean).map(Number);
       const d = new Date(); d.setDate(d.getDate() + 1);
