@@ -12,5 +12,5 @@ AVISO_EMAIL_DE = "BelezaPronta <onboarding@resend.dev>"
 # Banco D1 com as tabelas de migrations/0001 e 0002
 [[d1_databases]]
 binding = "DB"
-database_name = "belezapronta"
+database_name = "projeto1"
 database_id = "fd7bffee-4bee-449a-8bc0-12de11b2905b"
